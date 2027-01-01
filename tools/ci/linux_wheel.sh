@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs INSIDE the manylinux_2_28 container: tools/ci/linux_wheel.sh <out-dir>
-# Expects /src/vllm-tbccl (this repository) and /src/tbccl (the TBCCL core at the commit being released against). Builds the CUDA 13 core archive, then builds
+# Expects /src/vllm-boltccl (this repository) and /src/tbccl (the TBCCL core at the commit being released against). Builds the CUDA 13 core archive, then builds
 # the wheel twice per supported CPython (3.12 and 3.13) with the release recipe (build, auditwheel repair against manylinux_2_28, inspect) and compares the two; one wheel per CPython is left in <out-dir>.
 set -euo pipefail
 OUT=${1:?output directory}
@@ -25,12 +25,12 @@ for PYTAG in cp312-cp312 cp313-cp313; do
     "$PYBIN/pip" install -q "torch==2.13.0" "build==1.6.1" "auditwheel==6.8.2" "patchelf==0.17.2.4" numpy setuptools wheel
     { echo "# $PYTAG"; "$PYBIN/pip" freeze; } >> "$OUT/build-environment.txt"
     for n in 1 2; do
-        rm -rf "$SRC/vllm-tbccl/build"
-        (cd "$SRC/vllm-tbccl" && PATH=$PYBIN:$PATH tools/build_release_wheel.sh /w/$PYTAG/wheel$n)
+        rm -rf "$SRC/vllm-boltccl/build"
+        (cd "$SRC/vllm-boltccl" && PATH=$PYBIN:$PATH tools/build_release_wheel.sh /w/$PYTAG/wheel$n)
     done
     W1=$(ls /w/$PYTAG/wheel1/*.whl); W2=$(ls /w/$PYTAG/wheel2/*.whl)
     [ "$(basename "$W1")" = "$(basename "$W2")" ] || { echo "the two builds produced different file names" >&2; exit 1; }
-    { echo "## $PYTAG"; PATH=$PYBIN:$PATH python "$SRC/vllm-tbccl/tools/release_metadata.py" compare "$W1" "$W2"; } | tee -a "$OUT/reproducibility.txt"
+    { echo "## $PYTAG"; PATH=$PYBIN:$PATH python "$SRC/vllm-boltccl/tools/release_metadata.py" compare "$W1" "$W2"; } | tee -a "$OUT/reproducibility.txt"
     cp "$W1" "$OUT/"
     cp /w/$PYTAG/wheel1/inspect.json "$OUT/inspect-$PYTAG.json"
 done

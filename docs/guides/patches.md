@@ -1,6 +1,6 @@
 # The patch workflow
 
-vllm-tbccl is not a vLLM fork. vLLM is used unmodified: every adaptation uses a public extension point (the platform plugin entry point, `worker_cls`, a scoped `new_group` wrapper). The vllm-metal seam is published as the immutable fork tag `tensorsofthewall/vllm-metal@v0.31.0-tbccl1`; patch files ship **inside the wheel and the sdist** for audit and for cases where an upstream project would need a change that does not belong in vllm-tbccl itself.
+vllm-boltccl is not a vLLM fork. vLLM is used unmodified: every adaptation uses a public extension point (the platform plugin entry point, `worker_cls`, a scoped `new_group` wrapper). The vllm-metal seam is published as the immutable fork tag `tensorsofthewall/vllm-metal@v0.31.0-tbccl1`; patch files ship **inside the wheel and the sdist** for audit and for cases where an upstream project would need a change that does not belong in vllm-boltccl itself.
 
 ## What ships
 
@@ -23,7 +23,7 @@ It adds a generic, backwards-compatible seam to vllm-metal's pipeline parallelis
 - the environment switches `VLLM_METAL_PP_TRANSPORT_CLS` (a transport class by qualified name) and `VLLM_METAL_DIST_BACKEND` (the `torch.distributed` backend of the worker's control groups, default `gloo`);
 - an optional `begin_step` hook that tells the transport the packed row layout of each step.
 
-vllm-tbccl supplies a transport class that sends the activations over TBCCL. Without the seam, vllm-metal has no way to take that transport. The change is meant to be proposed upstream separately, after which this step disappears.
+vllm-boltccl supplies a transport class that sends the activations over BoltCCL. Without the seam, vllm-metal has no way to take that transport. The change is meant to be proposed upstream separately, after which this step disappears.
 
 ## Which versions it is for
 
@@ -67,9 +67,9 @@ Normal users only install the fork tag ([install](../getting-started/install.md)
    python -c "from vllm_metal.distributed import PipelineTransport, MlxRingPipelineTransport; import vllm_metal.envs as e; print(e.environment_variables['VLLM_METAL_PP_TRANSPORT_CLS'])"
    ```
 
-   and run vllm-tbccl's Metal tests on the Mac: `python -m pytest -q tests/test_metal_transport.py tests/test_backends.py`.
+   and run vllm-boltccl's Metal tests on the Mac: `python -m pytest -q tests/test_metal_transport.py tests/test_backends.py`.
 
-5. **Run.** Start the Metal node with `VLLM_TBCCL_BACKEND=metal` ([quickstart](../getting-started/quickstart.md)); vllm-tbccl then sets `VLLM_METAL_PP_TRANSPORT_CLS` to its transport class and `VLLM_METAL_DIST_BACKEND=tbccl` for you if you have not set them.
+5. **Run.** Start the Metal node with `VLLM_TBCCL_BACKEND=metal` ([quickstart](../getting-started/quickstart.md)); vllm-boltccl then sets `VLLM_METAL_PP_TRANSPORT_CLS` to its transport class and `VLLM_METAL_DIST_BACKEND=tbccl` for you if you have not set them.
 
 ## Packaging
 

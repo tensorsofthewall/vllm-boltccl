@@ -147,11 +147,11 @@ def http_status(url, timeout=30):
         raise Network(f"{type(e).__name__}: {e}")
 
 
-ECOSYSTEM_URL = "https://raw.githubusercontent.com/tensorsofthewall/tbccl/{ref}/release/ecosystem.json"
+ECOSYSTEM_URL = "https://raw.githubusercontent.com/tensorsofthewall/boltccl/{ref}/release/ecosystem.json"
 
 
 def load_ecosystem(file=None, ref="main"):
-    """The canonical CURRENT-ecosystem record (tbccl release/ecosystem.json): a local file, or the given ref of tensorsofthewall/tbccl. Raises Network when unavailable."""
+    """The canonical CURRENT-ecosystem record (tbccl release/ecosystem.json): a local file, or the given ref of tensorsofthewall/boltccl. Raises Network when unavailable."""
     try:
         if file:
             with open(file) as f:

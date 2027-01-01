@@ -1,6 +1,6 @@
 # Building and testing
 
-Copy-pasteable commands. Run them from the repository root, in an environment that has vLLM and one torch version (use `uv`; never `--reinstall`, which rewrites torch). torch-tbccl must **not** be installed.
+Copy-pasteable commands. Run them from the repository root, in an environment that has vLLM and one torch version (use `uv`; never `--reinstall`, which rewrites torch). torch-boltccl must **not** be installed.
 
 ## Build the native module
 
@@ -29,7 +29,7 @@ You do not need a GPU, a Mac or Thunderbolt hardware to contribute. Pick the low
 | Tier | Needs | Commands | Covers |
 |---|---|---|---|
 | Documentation only | Python 3 | `make docs`, `make docs-linkcheck`, `python tools/check_compatibility_manifest.py`, `python tools/check_doc_commands.py`, `python tools/check_release_docs.py` | links, build, commands named in the docs, version facts |
-| Unit, gates and loopback | Python, vLLM 0.31.0 with one torch, a built vllm-tbccl | `python -m pytest -q tests` | the plugin contract, patches, independence, the backend and the pipeline wire format with every rank on `127.0.0.1` |
+| Unit, gates and loopback | Python, vLLM 0.31.0 with one torch, a built vllm-boltccl | `python -m pytest -q tests` | the plugin contract, patches, independence, the backend and the pipeline wire format with every rank on `127.0.0.1` |
 | Engine end to end | a local copy of a small model (never downloaded for you) | `VLLM_TBCCL_TEST_MODEL=<model dir>` with the same command | an engine on loopback; skipped without the model |
 | Engine on one host | a local model and the vLLM environment | `scripts/loopback_engine.sh up <tag>` (PP=2 as two processes on loopback) and `scripts/single_rank_engine.sh up <tag>` (a reference without TBCCL) | the engine and the plugin without a second machine |
 | Metal | an Apple-silicon Mac with the vllm-metal fork tag | Metal tests in the same suite (they skip on Linux) | the Metal transport and codecs |
@@ -46,7 +46,7 @@ A local development wheel and sdist (the Linux wheel has a plain `linux_x86_64` 
 ```sh
 TBCCL_ROOT=<prefix> python -m build --wheel --no-isolation -o dist .
 python -m build --sdist -o dist .
-python tools/inspect_wheel.py dist/vllm_tbccl-*.whl --allow-local-platform    # members, metadata, no embedded machine paths, no torch-tbccl or exo-tbccl dependency, the patches present
+python tools/inspect_wheel.py dist/vllm_tbccl-*.whl --allow-local-platform    # members, metadata, no embedded machine paths, no torch-boltccl or exo-boltccl dependency, the patches present
 python tools/inspect_wheel.py dist/vllm_tbccl-*.tar.gz
 python -m vllm_tbccl.patches --list                          # in an environment with the wheel installed: the patches ship in the package
 ```

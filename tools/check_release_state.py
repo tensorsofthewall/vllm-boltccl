@@ -58,8 +58,8 @@ def check_manifest(manifest, rep, tag=None, require_released=False):
             rep.add(mc.INTEGRITY, f"stable tag {tag} but the package version {version} is a release candidate")
         if stable_tag and stable_tag[3] and released:
             rep.add(mc.INTEGRITY, f"release-candidate tag {tag} but the manifest says released")
-    abi = manifest.get("c_abi", {}).get("version") if manifest.get("project") == "tbccl" else None
-    if manifest.get("project") == "tbccl":
+    abi = manifest.get("c_abi", {}).get("version") if manifest.get("project") == "boltccl" else None
+    if manifest.get("project") == "boltccl":
         wire = manifest.get("wire_protocol", {}).get("version")
         if abi != 1 or wire != 4:
             rep.add(mc.INTEGRITY, f"TBCCL C ABI {abi!r} / wire protocol {wire!r}, expected 1 / 4")
@@ -85,7 +85,7 @@ def check_manifest(manifest, rep, tag=None, require_released=False):
 def check_core(manifest, core_root, rep):
     """The TBCCL core that an adapter artifact is about to be built against."""
     core = mc.load_json(Path(core_root) / "compatibility.json")
-    if core.get("project") != "tbccl":
+    if core.get("project") != "boltccl":
         rep.add(mc.INTEGRITY, f"{core_root} is not a TBCCL checkout")
         return
     req = manifest.get("requires_tbccl") or manifest.get("requires", {}).get("tbccl") or {}

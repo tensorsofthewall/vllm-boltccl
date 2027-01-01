@@ -49,6 +49,14 @@ class _HeteroLayouts:
             peer = getattr(pp.device_communicator, "peer_device_type", None)
         return restrict_layouts(own, peer, self._tbccl_kind, override)
 
+    def shutdown(self) -> None:
+        # Destroy the TBCCL groups first (idempotent), then the base worker's own, possibly slow, shutdown: see lifecycle.py.
+        from . import lifecycle
+
+        if lifecycle.hooks_enabled():
+            lifecycle.shutdown_all("worker_shutdown")
+        super().shutdown()  # type: ignore[misc]
+
     def execute_model(self, scheduler_output):
         # Row order toward a Metal pipeline peer (roworder.py): record the step so the communicator can state this stage's actual row order
         # and the received rows can be put into this stage's input-batch order.

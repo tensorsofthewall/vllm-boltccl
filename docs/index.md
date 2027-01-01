@@ -1,7 +1,7 @@
-# vllm-tbccl
+# vllm-boltccl
 
 :::{container} tb-lead
-vllm-tbccl is a vLLM platform plugin that lets one vLLM pipeline span machines with different accelerators, for example a Linux CUDA node and a Mac. It carries vLLM's device-group communication over TBCCL through its own bundled backend. It is standalone and does not require torch-tbccl.
+vllm-boltccl is a vLLM platform plugin that lets one vLLM pipeline span machines with different accelerators, for example a Linux CUDA node and a Mac. It carries vLLM's device-group communication over BoltCCL through its own bundled backend. It is standalone and does not require torch-boltccl.
 :::
 
 :::{container} tb-actions
@@ -9,15 +9,15 @@ vllm-tbccl is a vLLM platform plugin that lets one vLLM pipeline span machines w
 :::
 
 ```{note}
-**Release.** The current release is 0.3.1 (vLLM 0.31.0, PyTorch 2.13.x, CPython 3.12 and 3.13, TBCCL C ABI 1 / wire protocol 4), whose wheels bundle TBCCL 0.7.1, with no change to the vLLM integration. It is experimental.
+**Release.** The current release is 0.4.0 (vLLM 0.31.0, PyTorch 2.13.x, CPython 3.12 and 3.13, TBCCL C ABI 1 / wire protocol 4), whose wheels bundle BoltCCL 0.8.0, with no change to the vLLM integration. It is experimental.
 ```
 
-<nav class="tb-eco" aria-label="TBCCL ecosystem: the four documentation sites">
+<nav class="tb-eco" aria-label="BoltCCL ecosystem: the four documentation sites">
 <ul>
-<li class="tb-tbccl"><a href="https://tbccl.tensorsofthewall.com/en/latest/"><span class="tb-eco-name">tbccl</span><span class="tb-eco-role">native runtime</span></a></li>
-<li class="tb-torch"><a href="https://torch-tbccl.tensorsofthewall.com/en/latest/"><span class="tb-eco-name">torch-tbccl</span><span class="tb-eco-role">PyTorch backend</span></a></li>
-<li class="tb-vllm" aria-current="page"><span><span class="tb-eco-name">vllm-tbccl</span><span class="tb-eco-role">vLLM integration</span><span class="tb-eco-here">This site</span></span></li>
-<li class="tb-exo"><a href="https://exo-tbccl.tensorsofthewall.com/en/latest/"><span class="tb-eco-name">exo-tbccl</span><span class="tb-eco-role">exo integration</span></a></li>
+<li class="tb-tbccl"><a href="https://boltccl.tensorsofthewall.com/en/latest/"><span class="tb-eco-name">boltccl</span><span class="tb-eco-role">native runtime</span></a></li>
+<li class="tb-torch"><a href="https://boltccl.tensorsofthewall.com/projects/torch/en/latest/"><span class="tb-eco-name">torch-boltccl</span><span class="tb-eco-role">PyTorch backend</span></a></li>
+<li class="tb-vllm" aria-current="page"><span><span class="tb-eco-name">vllm-boltccl</span><span class="tb-eco-role">vLLM integration</span><span class="tb-eco-here">This site</span></span></li>
+<li class="tb-exo"><a href="https://boltccl.tensorsofthewall.com/projects/exo/en/latest/"><span class="tb-eco-name">exo-boltccl</span><span class="tb-eco-role">exo integration</span></a></li>
 </ul>
 </nav>
 
@@ -28,7 +28,7 @@ vllm-tbccl is a vLLM platform plugin that lets one vLLM pipeline span machines w
 
 <h3>Heterogeneous pipeline parallelism</h3>
 
-Two-stage pipeline parallelism (`PP=2`, `TP=1`): one stage on each machine, with the activations carried by TBCCL.
+Two-stage pipeline parallelism (`PP=2`, `TP=1`): one stage on each machine, with the activations carried by BoltCCL.
 
 [Pipeline parallelism](guides/pipeline-parallelism.md)
 :::
@@ -46,18 +46,18 @@ A Linux CUDA node paired with a Mac running Metal through vllm-metal, or with a 
 
 <h3>Setup you can verify</h3>
 
-Install the wheel, start a two-node pipeline and confirm that the TBCCL backend is the one in use.
+Install the wheel, start a two-node pipeline and confirm that the BoltCCL backend is the one in use.
 
 [Install](getting-started/install.md) · [Verify it is active](guides/verify-active.md)
 :::
 
 :::{container} tb-card tb-vllm
 
-<h3>Built on TBCCL</h3>
+<h3>Built on BoltCCL</h3>
 
-The wheel carries its own small native backend, statically linked to libtbccl. It does not use torch-tbccl or any other adapter.
+The wheel carries its own small native backend, statically linked to libtbccl. It does not use torch-boltccl or any other adapter.
 
-[TBCCL documentation](https://tbccl.tensorsofthewall.com/en/latest/) · [GitHub](https://github.com/tensorsofthewall/vllm-tbccl)
+[BoltCCL documentation](https://boltccl.tensorsofthewall.com/en/latest/) · [GitHub](https://github.com/tensorsofthewall/vllm-boltccl)
 :::
 ::::
 
@@ -70,7 +70,7 @@ The wheel carries its own small native backend, statically linked to libtbccl. I
 
 The wheels, the matching PyTorch and the vLLM version this release supports.
 
-[Installing vllm-tbccl](getting-started/install.md)
+[Installing vllm-boltccl](getting-started/install.md)
 :::
 
 :::{container} tb-card 
@@ -104,7 +104,7 @@ Which stage runs where and how activations move.
 
 <h3>Check it is active</h3>
 
-Confirm that the job runs over the TBCCL backend.
+Confirm that the job runs over the BoltCCL backend.
 
 [Verify the plugin](guides/verify-active.md)
 :::
@@ -128,7 +128,7 @@ Only configurations that were actually exercised are listed as validated. Everyt
 - One model was validated (Qwen3-0.6B, greedy decoding, prompts up to about 3,500 tokens, 12 concurrent requests); other models are not claimed.
 - Only vLLM 0.31.0; other versions warn and are not claimed. Tensor parallelism above 1 was not exercised.
 - Do not use 0.2.0rc1: it had a correctness defect for CUDA and Metal pipelines under concurrent requests, fixed since 0.2.0rc2.
-- If a peer dies mid-stream, vLLM's own engine may stay stuck even though the TBCCL backend reports the failure within about a second.
+- If a peer dies mid-stream, vLLM's own engine may stay stuck even though the BoltCCL backend reports the failure within about a second.
 :::
 ::::
 
@@ -136,7 +136,7 @@ Authoritative pages: [compatibility](reference/compatibility.md), [validated con
 
 ## Where it fits
 
-vllm-tbccl is one of three independent adapters over the [TBCCL](https://tbccl.tensorsofthewall.com/en/latest/) runtime; the others are torch-tbccl (PyTorch) and exo-tbccl (exo). It depends on none of them. See the [ecosystem overview](project/ecosystem.md).
+vllm-boltccl is one of three independent adapters over the [BoltCCL](https://boltccl.tensorsofthewall.com/en/latest/) runtime; the others are torch-boltccl (PyTorch) and exo-boltccl (exo). It depends on none of them. See the [ecosystem overview](project/ecosystem.md).
 
 ```{toctree}
 :hidden:

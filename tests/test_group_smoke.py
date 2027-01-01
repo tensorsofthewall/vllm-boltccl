@@ -21,6 +21,7 @@ def test_platform_inactive_by_default():
 
 
 def test_unsupported_ops_raise():
+    pytest.importorskip("vllm", reason="vLLM is not installed in this environment")
     from vllm_tbccl.communicator import TBCCLDeviceCommunicator
     inst = object.__new__(TBCCLDeviceCommunicator)
     for name in ("reduce_scatter", "gather", "all_gatherv", "reduce_scatterv"):

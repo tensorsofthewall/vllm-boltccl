@@ -1,6 +1,6 @@
 # Getting started
 
-These commands run from a clone of this repository. The supported tuple is in the [compatibility matrix](https://tbccl.tensorsofthewall.com/en/latest/reference/compatibility-matrix.html) and `compatibility.json`: vLLM 0.31.0, PyTorch 2.13.x, CPython 3.12 or 3.13, and for a Metal stage the maintained vllm-metal fork. Install vLLM and vllm-tbccl as described in the [install guide](../getting-started/install.md); this page does not change that environment.
+These commands run from a clone of this repository. The supported tuple is in the [compatibility matrix](https://boltccl.tensorsofthewall.com/en/latest/reference/compatibility-matrix.html) and `compatibility.json`: vLLM 0.31.0, PyTorch 2.13.x, CPython 3.12 or 3.13, and for a Metal stage the maintained vllm-metal fork. Install vLLM and vllm-tbccl as described in the [install guide](../getting-started/install.md); this page does not change that environment.
 
 ## 1. Check what this environment can run
 

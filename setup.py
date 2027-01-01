@@ -1,4 +1,4 @@
-"""Build vllm_tbccl._C against an INSTALLED TBCCL prefix (TBCCL_ROOT).
+"""Build vllm_tbccl._C against an INSTALLED BoltCCL prefix (TBCCL_ROOT).
 
 Never reaches into the TBCCL source tree: only <TBCCL_ROOT>/include/tbccl
 and the installed library are used.
@@ -6,6 +6,7 @@ and the installed library are used.
 import glob
 import os
 import re
+import shlex
 import sys
 
 import torch
@@ -74,6 +75,28 @@ def find_tbccl():
         if os.path.isfile(p):
             cuda_lib = p
     return root, inc, libs, version, cuda_lib, wire
+
+
+def exported_link_args(root, lib):
+    """What a static TBCCL needs from the system, as its pkg-config file exports it (``Libs.private``): a build with the native Verbs transport
+    adds libibverbs (Linux) or librdma (macOS), a TCP-only build adds neither. A shared libtbccl records its own dependencies, so nothing is
+    added for one. ``Requires.private`` is not followed. Returns (library names, library directories, other linker arguments)."""
+    libraries, library_dirs, other = [], [], []
+    if not lib.endswith(".a"):
+        return libraries, library_dirs, other
+    for pc in sorted(glob.glob(os.path.join(root, "lib*", "pkgconfig", "tbccl.pc"))):
+        m = re.search(r"^Libs\.private:(.*)$", open(pc).read(), re.M)
+        for arg in shlex.split(m.group(1)) if m else []:
+            if "${" in arg:
+                fail(f"{pc}: Libs.private uses a pkg-config variable ({arg}), which this setup.py does not expand")
+            if arg.startswith("-l"):
+                libraries.append(arg[2:])
+            elif arg.startswith("-L"):
+                library_dirs.append(arg[2:])
+            else:
+                other.append(arg)
+        break
+    return libraries, library_dirs, other
 
 
 def find_cudart():
@@ -147,6 +170,23 @@ def configure():
 
     if sys.platform == "darwin":
         link_args.append("-Wl,-S")  # no debug map: ld would record the absolute path of every object file in the build directory
+
+    # After the static TBCCL libraries on the link line, which is where distutils puts `libraries`.
+    extra_libraries, extra_library_dirs, extra_args = exported_link_args(root, libs[0])
+    native_core = any(re.match(r"(ibverbs|rdma)$", l) for l in extra_libraries) or any(re.search(r"ibverbs|librdma", a) for a in extra_args)
+    if native_core:
+        # vllm-boltccl keeps TCP in this release: its wheels are built against a BoltCCL without the native Verbs transport, so no RDMA code is linked and
+        # TBCCL_TRANSPORT=native fails closed. A prefix with the native transport would silently add it (and a hard libibverbs dependency).
+        if os.environ.get("VLLM_TBCCL_ALLOW_NATIVE_CORE") != "1":
+            fail(f"the BoltCCL prefix {root} was built with the native Verbs transport (Libs.private: {' '.join(extra_libraries + extra_args)}). "
+                 "vllm-boltccl keeps TCP for vLLM in this release: build against the TCP-only release archive (tbccl-<version>-<platform>.tar.gz, not the -native one), "
+                 "or set VLLM_TBCCL_ALLOW_NATIVE_CORE=1 to build an unqualified native-capable extension on purpose "
+                 "(then set TBCCL_TRANSPORT=tcp in every vLLM process to keep TCP).")
+        print("vllm-tbccl: WARNING: building against a native-capable core (VLLM_TBCCL_ALLOW_NATIVE_CORE=1); this is not a qualified configuration")
+        macros.append(("VLLM_TBCCL_CORE_NATIVE", "1"))
+    libraries += extra_libraries
+    library_dirs += extra_library_dirs
+    link_args += extra_args
 
     return dict(include_dirs=include_dirs, library_dirs=library_dirs, libraries=libraries, extra_objects=objects, define_macros=macros,
                 extra_compile_args=compile_args + ["-Wall"], extra_link_args=link_args)

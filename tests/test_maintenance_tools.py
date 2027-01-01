@@ -103,7 +103,7 @@ class ReleaseState(unittest.TestCase):
         m = copy.deepcopy(self.stable)
         m["requires_tbccl"]["wire_protocol"] = [5]
         self.assertEqual(self.run_state(m), mc.INTEGRITY)
-        core = {"project": "tbccl", "package": {"development_version": "0.6.0", "public_version": "0.6.0", "release_candidate": False, "target_release": "0.6.0", "released": True},
+        core = {"project": "boltccl", "package": {"development_version": "0.6.0", "public_version": "0.6.0", "release_candidate": False, "target_release": "0.6.0", "released": True},
                 "c_abi": {"version": 1}, "wire_protocol": {"version": 5}, "release_assets": ["a-{version}"]}
         self.assertEqual(self.run_state(core), mc.INTEGRITY)
         core["wire_protocol"]["version"] = 4
@@ -111,7 +111,7 @@ class ReleaseState(unittest.TestCase):
 
     def test_core_line(self):
         with tempfile.TemporaryDirectory() as d:
-            core = {"project": "tbccl", "package": {"development_version": "0.6.0", "public_version": "0.6.0"}, "c_abi": {"version": 1}, "wire_protocol": {"version": 4}}
+            core = {"project": "boltccl", "package": {"development_version": "0.6.0", "public_version": "0.6.0"}, "c_abi": {"version": 1}, "wire_protocol": {"version": 4}}
             (Path(d) / "compatibility.json").write_text(json.dumps(core))
             rep = mc.Report("t")
             self.rs.check_core(self.stable, d, rep)
@@ -233,7 +233,7 @@ class Links(unittest.TestCase):
     def test_classes(self):
         cl = load("check_links")
         self.assertEqual(cl.classify("https://github.com/tensorsofthewall/tbccl"), "critical")
-        self.assertEqual(cl.classify("https://tbccl.tensorsofthewall.com/en/latest/"), "critical")
+        self.assertEqual(cl.classify("https://boltccl.tensorsofthewall.com/en/latest/"), "critical")
         self.assertEqual(cl.classify("https://example.org/x"), "skip")
         self.assertEqual(cl.classify("https://www.python.org/"), "external")
         self.assertEqual(cl.classify("../x.md"), "internal")

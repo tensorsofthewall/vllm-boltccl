@@ -51,8 +51,8 @@ jobs:
           check "stable GitHub Release, tag, artifacts and SBOMs" python3 tools/verify_public_release.py --metadata-only
           check "links (repository-internal)" python3 tools/check_links.py
           check "links (critical GitHub and documentation links, other links warn)" python3 tools/check_links.py --online
-          check "documentation host: stable" page https://vllm-tbccl.tensorsofthewall.com/en/stable/
-          check "documentation host: latest" page https://vllm-tbccl.tensorsofthewall.com/en/latest/
+          check "documentation host: stable" page https://boltccl.tensorsofthewall.com/projects/vllm/en/stable/
+          check "documentation host: latest" page https://boltccl.tensorsofthewall.com/projects/vllm/en/latest/
           exit $FAIL
 
   docs:

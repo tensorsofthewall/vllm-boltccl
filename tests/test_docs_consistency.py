@@ -63,8 +63,8 @@ def test_documented_versions_match_the_manifest():
 
 def test_docs_state_the_standalone_architecture_and_no_registry_publication():
     text = "\n".join(_read("docs", *p) for p in (("concepts", "architecture.md"), ("getting-started", "install.md"), ("getting-started", "overview.md"), ("project", "ecosystem.md")))
-    assert "does not use or require torch-tbccl" in text or "does not depend on torch-tbccl" in text
-    assert "built on torch-tbccl" not in text and "routes communication through torch-tbccl" not in text
+    assert "does not use or require torch-boltccl" in text or "does not depend on torch-boltccl" in text or "does not use or require torch-tbccl" in text
+    assert "built on torch-boltccl" not in text and "routes communication through torch-boltccl" not in text and "built on torch-tbccl" not in text
     install = _read("docs", "getting-started", "install.md")
     assert "test.pypi.org" not in install and "pip install --pre" not in install
     assert "not published on PyPI or TestPyPI" in install
@@ -82,10 +82,10 @@ def test_documented_wheel_urls_name_the_current_release():
     version = manifest["package"]["development_version"]
     for name in (("README.md",), ("docs", "getting-started", "install.md")):
         text = _read(*name)
-        urls = re.findall(r"https://github\.com/tensorsofthewall/vllm-tbccl/releases/download/\S+?\.whl", text)
+        urls = re.findall(r"https://github\.com/tensorsofthewall/vllm-boltccl/releases/download/\S+?\.whl", text)
         assert urls, name
         for url in urls:
-            assert f"/download/v{version}/vllm_tbccl-{version}-cp312-cp312-" in url, url
+            assert f"/download/v{version}/vllm_boltccl-{version}-cp312-cp312-" in url, url
         assert any("manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl" in u for u in urls)
         assert any("macosx_14_0_arm64.whl" in u for u in urls)
 
@@ -95,7 +95,7 @@ def test_install_commands_name_the_environment_and_pin_the_fork():
     fork_tag = manifest["frameworks"]["vllm_metal"]["fork_tag"]
     for name in (("README.md",), ("docs", "getting-started", "install.md")):
         text = _read(*name)
-        wheel_lines = [ln for ln in text.splitlines() if "uv pip install" in ln and "vllm_tbccl-" in ln and ".whl" in ln]
+        wheel_lines = [ln for ln in text.splitlines() if "uv pip install" in ln and "vllm_boltccl-" in ln and ".whl" in ln]
         assert wheel_lines
         for ln in wheel_lines:
             assert "--no-deps" in ln and "--python " in ln, ln

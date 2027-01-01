@@ -59,8 +59,10 @@ pybind11::dict compiled_features()
 c10::intrusive_ptr<c10d::Backend> create_backend(
     const c10::intrusive_ptr<c10d::Store> &store, int rank, int world_size, const std::chrono::duration<float> &timeout)
 {
-    return c10::make_intrusive<vllm_tbccl::ProcessGroupTBCCL>(
+    auto group = c10::make_intrusive<vllm_tbccl::ProcessGroupTBCCL>(
         store, rank, world_size, std::chrono::duration_cast<std::chrono::milliseconds>(timeout));
+    vllm_tbccl::register_group(group);
+    return group;
 }
 
 pybind11::dict op_stats()
@@ -78,8 +80,36 @@ pybind11::dict op_stats()
 
 } // namespace
 
+pybind11::list live_groups()
+{
+    pybind11::list out;
+    for (const auto &g : vllm_tbccl::live_groups()) out.append(pybind11::make_tuple(g.id, g.rank, g.world_size));
+    return out;
+}
+
+// (found, ok, milliseconds, error)
+pybind11::tuple shutdown_group(std::uint64_t id)
+{
+    vllm_tbccl::ShutdownResult r;
+    {
+        pybind11::gil_scoped_release nogil; // the destroy may wait for the peer's Goodbye (bounded by libtbccl): other Python threads keep running
+        r = vllm_tbccl::shutdown_group(id);
+    }
+    return pybind11::make_tuple(r.found, r.ok, r.ms, r.error);
+}
+
+bool core_has_native()
+{
+#ifdef VLLM_TBCCL_CORE_NATIVE
+    return true;
+#else
+    return false;
+#endif
+}
+
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, m)
 {
+    m.def("core_has_native", &core_has_native, "Whether the linked BoltCCL was built with the native Verbs transport (false in every release wheel of vllm-boltccl)");
     m.doc() = "vllm-tbccl native backend (PyTorch c10d <-> libtbccl C ABI)";
     m.def("runtime_version", &runtime_version, "Version of the libtbccl runtime linked into this build");
     m.def("c_abi_version", &c_abi_version, "libtbccl C ABI version reported by the linked library");
@@ -89,6 +119,8 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, m)
     m.def("compiled_features", &compiled_features, "Devices this build can serve");
     m.def("op_stats", &op_stats, "Per-operation count and bytes submitted to libtbccl by this process");
     m.def("reset_op_stats", &vllm_tbccl::reset_op_stats);
+    m.def("live_groups", &live_groups, "[(id, rank, world_size)] of the process groups that still own a communicator");
+    m.def("shutdown_group", &shutdown_group, py::arg("id"), "Destroy one group's communicator (idempotent): (found, ok, milliseconds, error)");
     // GIL released: bootstrap blocks on the Store and the network.
     m.def("create_backend", &create_backend, py::arg("store"), py::arg("rank"), py::arg("world_size"), py::arg("timeout"), py::call_guard<py::gil_scoped_release>());
 }

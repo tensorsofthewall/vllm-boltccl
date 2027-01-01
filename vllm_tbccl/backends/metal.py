@@ -135,7 +135,11 @@ class TBCCLMetalPipelineTransport:
         return out                                   # the SAME array whose storage was written; the next Metal stage consumes it
 
     def close(self) -> None:
-        return None
+        # Idempotent destroy of this process's TBCCL groups (the transport's own group is one of them); see lifecycle.py.
+        from .. import lifecycle
+
+        if lifecycle.hooks_enabled():
+            lifecycle.shutdown_all("transport_close")
 
     # ---- boundary codec for an UPSTREAM vLLM peer (CUDA or CPU); the per-architecture algebra lives in codecs.py ---------------
     # Upstream non-last stage output: IntermediateTensors{hidden_states, residual} where the true residual stream is

@@ -67,7 +67,7 @@ class LockupFiles(unittest.TestCase):
 
     def test_connector_uses_the_project_accent(self):
         for project, info in MANIFEST["projects"].items():
-            if project == "tbccl":
+            if project == "boltccl":
                 continue
             for layout in LAYOUTS:
                 for theme, key in (("light", "light"), ("dark", "dark")):

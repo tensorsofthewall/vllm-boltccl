@@ -50,6 +50,10 @@ def register_backend() -> None:
     """Make ``backend="tbccl"`` available to torch.distributed. Idempotent; an already-registered "tbccl" (any provider) is left alone."""
     if BACKEND_NAME in dist.Backend.backend_list:
         return
+    if mode() == "native":
+        from . import lifecycle
+
+        lifecycle.install()
     if mode() == "torch-tbccl":
         try:
             import torch_tbccl  # noqa: F401  (optional compatibility mode; registers "tbccl" itself)
@@ -57,7 +61,14 @@ def register_backend() -> None:
             raise ImportError("VLLM_TBCCL_PROCESS_GROUP=torch-tbccl needs the torch-tbccl package, which is not installed") from e
         return
     native = _load_native()
-    dist.Backend.register_backend(BACKEND_NAME, native.create_backend, devices=[d for d in ("cpu", "cuda") if native.compiled_features().get(d)])
+    from . import lifecycle
+
+    def create_backend(store, rank, world_size, timeout):
+        backend = native.create_backend(store, rank, world_size, timeout)
+        lifecycle.note("group_created", rank=rank, world_size=world_size)  # evidence only: no reference to the group is kept
+        return backend
+
+    dist.Backend.register_backend(BACKEND_NAME, create_backend, devices=[d for d in ("cpu", "cuda") if native.compiled_features().get(d)])
 
 
 def op_stats() -> dict:
@@ -83,6 +94,7 @@ def info() -> dict:
         "torch_running": torch.__version__,
         "torch_built_with": native.built_with_torch(),
         "libtbccl": native.runtime_version(),
+        "core": "native" if native.core_has_native() else "tcp",
         "c_abi": native.c_abi_version(),
         "wire_protocol": native.wire_protocol_version(),
         "devices": [d for d, ok in dict(native.compiled_features()).items() if ok],

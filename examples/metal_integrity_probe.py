@@ -11,6 +11,7 @@ The rows belong to up to three requests that the two stages order DIFFERENTLY (t
 Sizes are the pipeline's real shapes (decode 1 row, prefill 3..512 rows, hidden 1024, bf16), with random compute-like gaps. Any altered element is a failure.
 """
 import argparse
+import faulthandler
 import json
 import os
 import random
@@ -40,7 +41,11 @@ p.add_argument("--out", default=None)
 p.add_argument("--mode", choices=["integrity", "peer_exit_recv", "peer_exit_send"], default="integrity",
                help="peer_exit_*: the cuda-role (upstream) process exits abruptly; the metal-role transport must raise a communicator error within --bound seconds")
 p.add_argument("--bound", type=float, default=20.0)
+p.add_argument("--dump-after", type=float, default=0.0,
+               help="diagnostics: if the process is still running after this many seconds, write every thread's stack to stderr once (it does not stop the process)")
 a = p.parse_args()
+if a.dump_after > 0:
+    faulthandler.dump_traceback_later(a.dump_after, repeat=False, exit=False)
 rank, peer = a.rank, 1 - a.rank
 rng = random.Random(91 + rank)
 
@@ -100,7 +105,7 @@ with set_current_vllm_config(VllmConfig()):
     if a.mode != "integrity":
         if a.role == "cuda":
             time.sleep(3)
-            print("exiting abruptly", flush=True)
+            print(f"exiting abruptly at {time.time():.3f}", flush=True)   # the qualification gate compares this wall time with the Metal rank's error time
             os._exit(0)
         t0 = time.monotonic()
         err = None
@@ -111,13 +116,20 @@ with set_current_vllm_config(VllmConfig()):
                 big = mx.zeros((16384, a.hidden), dtype=mx.bfloat16)  # 32 MB: cannot complete into a peer that never reads
                 mx.eval(big)
                 for _ in range(8):
+                    tr.begin_step(layout(16384)[0], None)   # each crossing consumes the step's row order
                     tr.send(big, peer)
         except Exception as e:  # noqa: BLE001
             err = e
         dt = time.monotonic() - t0
         print(f"rank {rank} {a.mode}: error after {dt:.2f}s: {err!r}", flush=True)
         assert err is not None, "the operation completed although the peer is gone"
-        assert "communicator failure" in str(err) or "peer" in str(err).lower(), err
+        # Failure semantics, not wording: a transport-level peer-loss error (recv: peer closed; send: Broken pipe / Connection reset; communicator failure).
+        # The gate accepts the class only if this time is not before the CUDA rank's recorded exit time.
+        from vllm_tbccl.peerloss import peer_loss_class
+
+        klass = peer_loss_class(err)
+        print(f"rank {rank} {a.mode}: peer-loss class={klass} at {time.time():.3f}", flush=True)
+        assert klass is not None, f"not a transport peer-loss error: {err!r}"
         assert dt < a.bound, dt
         print(f"rank {rank} ok", flush=True)
         os._exit(0)

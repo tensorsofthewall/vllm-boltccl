@@ -1,15 +1,15 @@
 name: release-artifacts
 
-# Builds, validates and describes the vllm-tbccl release artifacts from one exact commit of this repository and one exact commit of the TBCCL core: a source
+# Builds, validates and describes the vllm-boltccl release artifacts from one exact commit of this repository and one exact commit of the TBCCL core: a source
 # distribution and the platform wheels that bundle the native backend (Linux x86_64 manylinux_2_28 with CUDA 13, macOS arm64). The wheels are installed without
-# torch-tbccl and tested. It only uploads GitHub Actions artifacts: no tag, no GitHub Release, no package upload, and no tag trigger.
+# torch-boltccl and tested. It only uploads GitHub Actions artifacts: no tag, no GitHub Release, no package upload, and no tag trigger.
 on:
   workflow_dispatch:
     inputs:
       tbccl_ref:
         description: "TBCCL core ref (tag or commit) to build against"
         required: false
-        default: "main"
+        default: "v0.8.0"
       release_tag:
         description: "Intended release tag (for example v0.2.0); when set, the workflow refuses to build unless it matches the package version and the release state"
         required: false
@@ -33,7 +33,7 @@ permissions:
 
 env:
   MANYLINUX_IMAGE: quay.io/pypa/manylinux_2_28_x86_64@sha256:076b19ef6e698f28649fa817c49d14443201e01da85240e8e52f93e8daa49bff
-  TBCCL_REF: ${{ inputs.tbccl_ref || 'main' }}
+  TBCCL_REF: ${{ inputs.tbccl_ref || 'v0.8.0' }}
 
 jobs:
   guard:
@@ -43,7 +43,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: tensorsofthewall/tbccl
+          repository: tensorsofthewall/boltccl
           ref: ${{ env.TBCCL_REF }}
           path: tbccl-core
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
@@ -94,10 +94,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: vllm-tbccl
+          path: vllm-boltccl
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: tensorsofthewall/tbccl
+          repository: tensorsofthewall/boltccl
           ref: ${{ env.TBCCL_REF }}
           path: tbccl
       - name: Record the core commit
@@ -106,7 +106,7 @@ jobs:
       - name: Build, repair, inspect and rebuild in manylinux_2_28
         run: |
           mkdir -p out
-          docker run --rm -v "$PWD:/src" -w /src/vllm-tbccl "$MANYLINUX_IMAGE" bash tools/ci/linux_wheel.sh /src/out
+          docker run --rm -v "$PWD:/src" -w /src/vllm-boltccl "$MANYLINUX_IMAGE" bash tools/ci/linux_wheel.sh /src/out
           sudo chown -R "$USER" out
           ls -lR out
       - name: Reproducibility and size
@@ -121,7 +121,7 @@ jobs:
           if-no-files-found: error
 
   linux-clean-install:
-    name: Linux clean install and tests (python ${{ matrix.py }}, torch + vLLM 0.31.0, no torch-tbccl, no TBCCL)
+    name: Linux clean install and tests (python ${{ matrix.py }}, torch + vLLM 0.31.0, no torch-boltccl, no TBCCL)
     needs: linux-wheel
     runs-on: ubuntu-24.04
     strategy:
@@ -154,10 +154,10 @@ jobs:
             bash /repo/tools/ci/bootstrap_pip.sh
             pip install -q "vllm==0.31.0" pytest numpy
             pip install -q /wh/*.whl
-            pip list | grep -i -E "^(torch|vllm|vllm-tbccl|numpy|torch-tbccl|exo-tbccl) " || true
-            # torch-tbccl must be absent: that is the point of the standalone architecture
+            pip list | grep -i -E "^(torch|vllm|vllm-boltccl|numpy|torch-boltccl|exo-boltccl) " || true
+            # torch-boltccl must be absent: that is the point of the standalone architecture
             python -c "import importlib.util as u; assert u.find_spec(\"torch_tbccl\") is None, \"torch_tbccl is installed\"; print(\"torch_tbccl: absent\")"
-            ! pip show torch-tbccl >/dev/null 2>&1
+            ! pip show torch-boltccl >/dev/null 2>&1
             # a copy of the checkout WITHOUT the package sources, so the installed wheel is what gets imported
             mkdir /r && cd /repo && tar --exclude=./vllm_tbccl --exclude=./csrc --exclude=./.git -cf - . | tar -xf - -C /r && cd /r
             cd /tmp
@@ -170,7 +170,7 @@ jobs:
   macos-wheel:
     name: macOS arm64 wheel (CPython ${{ matrix.py }}, PyTorch 2.13.0, deployment target 14.0)
     needs: guard
-    runs-on: macos-14
+    runs-on: macos-15
     strategy:
       fail-fast: false
       matrix:
@@ -178,10 +178,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: vllm-tbccl
+          path: vllm-boltccl
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: tensorsofthewall/tbccl
+          repository: tensorsofthewall/boltccl
           ref: ${{ env.TBCCL_REF }}
           path: tbccl
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
@@ -191,15 +191,15 @@ jobs:
         env:
           MACOSX_DEPLOYMENT_TARGET: "14.0"
         run: |
-          bash vllm-tbccl/tools/ci/bootstrap_pip.sh
+          bash vllm-boltccl/tools/ci/bootstrap_pip.sh
           python -m pip install --quiet "torch==2.13.0" "build==1.6.1" numpy setuptools wheel
           mkdir -p out/inputs
           (cd tbccl && scripts/package_native.sh --out "$PWD/../core")
           cp core/tbccl-*.tar.gz out/inputs/
           mkdir pfx && tar -xzf core/tbccl-*.tar.gz -C pfx
           export TBCCL_ROOT=$(ls -d "$PWD"/pfx/tbccl-*)
-          for n in 1 2; do (cd vllm-tbccl && rm -rf build && tools/build_release_wheel.sh "$PWD/../wheel$n"); done
-          python vllm-tbccl/tools/release_metadata.py compare wheel1/*.whl wheel2/*.whl | tee out/reproducibility.txt
+          for n in 1 2; do (cd vllm-boltccl && rm -rf build && tools/build_release_wheel.sh "$PWD/../wheel$n"); done
+          python vllm-boltccl/tools/release_metadata.py compare wheel1/*.whl wheel2/*.whl | tee out/reproducibility.txt
           cp wheel1/*.whl out/ && cp wheel1/inspect.json out/inspect.json
           pip freeze > out/build-environment.txt
       - name: Inspect the binary (architecture, install names, rpaths, private paths)
@@ -207,16 +207,16 @@ jobs:
           mkdir x && cd x && unzip -q ../out/*.whl
           for so in $(find . -name '*.so'); do lipo -info "$so"; otool -L "$so"; otool -l "$so" | grep -A2 -E 'LC_RPATH|LC_BUILD_VERSION'; done
           ! strings -a $(find . -name '*.so') | grep -E '/Users/|/Volumes/|runner/work|/private/var'
-      - name: Clean install without torch-tbccl and run the transport tests
+      - name: Clean install without torch-boltccl and run the transport tests
         # vLLM has no macOS wheel on PyPI to install here; the tests that need vLLM itself run in the Linux job. This job covers the native backend on macOS arm64.
         run: |
           python -m venv /tmp/clean && . /tmp/clean/bin/activate
-          bash "$GITHUB_WORKSPACE/vllm-tbccl/tools/ci/bootstrap_pip.sh"
+          bash "$GITHUB_WORKSPACE/vllm-boltccl/tools/ci/bootstrap_pip.sh"
           pip install --quiet "torch==2.13.0" pytest numpy
           pip install --quiet --no-deps out/*.whl
-          pip list | grep -i -E "^(torch|vllm-tbccl|torch-tbccl|numpy) " || true
+          pip list | grep -i -E "^(torch|vllm-boltccl|torch-boltccl|numpy) " || true
           python -c "import importlib.util as u; assert u.find_spec('torch_tbccl') is None; print('torch_tbccl: absent')"
-          mkdir /tmp/r && (cd "$GITHUB_WORKSPACE/vllm-tbccl" && tar --exclude=./vllm_tbccl --exclude=./csrc --exclude=./.git -cf - . | tar -xf - -C /tmp/r)
+          mkdir /tmp/r && (cd "$GITHUB_WORKSPACE/vllm-boltccl" && tar --exclude=./vllm_tbccl --exclude=./csrc --exclude=./.git -cf - . | tar -xf - -C /tmp/r)
           cd /tmp && python -c "import vllm_tbccl; print('imported from', vllm_tbccl.__file__)" && python -m vllm_tbccl.info && python -m vllm_tbccl.patches --list
           cd /tmp/r && OMP_NUM_THREADS=2 pytest -q -p no:cacheprovider tests/test_native_backend.py tests/test_independence.py tests/test_patches.py tests/test_roworder.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -251,20 +251,20 @@ jobs:
           EPOCH=$(date -u -d "@$(git log -1 --format=%ct)" +%Y-%m-%dT%H:%M:%SZ)
           cp parts/sdist/*.tar.gz release/
           s=$(ls release/*.tar.gz)
-          python tools/release_metadata.py sbom "$s" --out "$s.spdx.json" --repo vllm-tbccl --commit "$GITHUB_SHA" --epoch "$EPOCH" --homepage https://vllm-tbccl.tensorsofthewall.com/
+          python tools/release_metadata.py sbom "$s" --out "$s.spdx.json" --repo vllm-boltccl --commit "$GITHUB_SHA" --epoch "$EPOCH" --homepage https://boltccl.tensorsofthewall.com/projects/vllm/
           python tools/release_metadata.py check-sbom "$s.spdx.json" "$s"
           for d in parts/wheel-*; do
             core=$(ls $d/inputs/tbccl-*.tar.gz)
             for w in $d/*.whl; do
               cp "$w" release/
-              python tools/release_metadata.py sbom "release/$(basename "$w")" --out "release/$(basename "$w").spdx.json" --repo vllm-tbccl --commit "$GITHUB_SHA" --epoch "$EPOCH" --homepage https://vllm-tbccl.tensorsofthewall.com/ --core-archive "$core"
+              python tools/release_metadata.py sbom "release/$(basename "$w")" --out "release/$(basename "$w").spdx.json" --repo vllm-boltccl --commit "$GITHUB_SHA" --epoch "$EPOCH" --homepage https://boltccl.tensorsofthewall.com/projects/vllm/ --core-archive "$core"
               python tools/release_metadata.py check-sbom "release/$(basename "$w").spdx.json" "release/$(basename "$w")"
             done
           done
           python tools/release_metadata.py sums release
           (cd release && sha256sum -c SHA256SUMS)
           {
-            echo "### vllm-tbccl release artifacts for $GITHUB_SHA (built against TBCCL ${{ needs.linux-wheel.outputs.tbccl_sha }})"
+            echo "### vllm-boltccl release artifacts for $GITHUB_SHA (built against TBCCL ${{ needs.linux-wheel.outputs.tbccl_sha }})"
             echo '| file | bytes | SHA-256 |'; echo '|---|---|---|'
             (cd release && for f in *.whl *.tar.gz; do echo "| $f | $(stat -c %s "$f") | $(sha256sum "$f" | cut -d' ' -f1) |"; done)
           } >> "$GITHUB_STEP_SUMMARY"
