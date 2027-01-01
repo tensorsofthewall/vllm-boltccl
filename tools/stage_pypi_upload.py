@@ -17,6 +17,7 @@ import argparse
 import hashlib
 import json
 import re
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -39,7 +40,12 @@ def stage(assets: Path, tag: str, out: Path, manifest_path: Path) -> list:
         fail("the manifest lists no wheels")
     all_wheels = sorted(p.name for p in assets.glob("*.whl"))
     local = [w for w in all_wheels if re.match(r"[^-]+-[^-]+\+", w)]  # name-version+local-...: built for another torch series, GitHub release only
-    wheels = [w for w in all_wheels if w not in local]
+    listed_local = sorted(a.format(version=version) for a in manifest.get("other_torch_series_assets", []))
+    if set(listed_local) & set(expected) or any("+" in a for a in expected):
+        fail("a local-version wheel is listed among the PyPI release_assets of the manifest")
+    if sorted(set(local) - set(listed_local)):
+        fail(f"local-version wheels that the manifest does not list in other_torch_series_assets: {sorted(set(local) - set(listed_local))}")
+    wheels = [w for w in all_wheels if w not in local]  # PyPI rejects local versions: listed ones stay GitHub-release assets and are never staged
     bare = [w for w in wheels if re.search(r"-linux_[^.]*\.whl$", w)]
     if bare:
         fail(f"wheels with a bare linux_* platform tag are not uploadable: {bare}")
@@ -53,7 +59,7 @@ def stage(assets: Path, tag: str, out: Path, manifest_path: Path) -> list:
         digest, _, name = line.strip().partition("  ")
         if digest:
             sums[name.lstrip("*")] = digest
-    for w in wheels:
+    for w in wheels + local:
         if w not in sums:
             fail(f"{w} is not listed in SHA256SUMS")
         actual = hashlib.sha256((assets / w).read_bytes()).hexdigest()
@@ -62,6 +68,7 @@ def stage(assets: Path, tag: str, out: Path, manifest_path: Path) -> list:
     out.mkdir(parents=True, exist_ok=True)
     for w in wheels:
         shutil.copy2(assets / w, out / w)
+    assert not any("+" in w for w in os.listdir(out))  # a local version never reaches the upload directory
     return wheels
 
 

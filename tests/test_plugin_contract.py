@@ -52,7 +52,7 @@ def test_metal_platform_stays_owner_when_both_plugins_are_installed():
 def test_validated_vllm_tuple_is_declared():
     from vllm_boltccl import platform
 
-    assert platform.VALIDATED_VLLM == ("0.31.0",)  # the versions that were run; the audited/interface-compatible model is in _vllm_compat.py
+    assert platform.VALIDATED_VLLM == ("0.31.0",)  # the versions that were run; the audited/best-effort range model is in _vllm_compat.py
 
 
 def _record(monkeypatch):

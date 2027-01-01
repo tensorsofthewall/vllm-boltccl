@@ -31,7 +31,7 @@
       "source_audited": [
         "0.36.0"
       ],
-      "interface_compatible": ">=0.31.0,<0.37.0",
+      "best_effort_range": ">=0.31.0,<0.37.0",
       "known_incompatible": [],
       "historically_validated": [
         "0.30.0"
@@ -48,10 +48,11 @@
         },
         "cuda-metal-thunderbolt": {
           "0.31.0": "validated (V1 runner, vllm-metal 0.31.0 fork tag v0.31.0-tbccl1)",
-          "0.36.0": "known incompatible: vLLM 0.36 has only the V2 model runner, whose pipeline protocol needs every rank to take part in a sampled-token broadcast that vllm-metal does not implement; refused at start-up by capability detection"
+          "0.36.0": "currently incompatible with this integration (not a limit of heterogeneous pipelines): vLLM 0.36 has only the V2 model runner, whose pipeline protocol has every rank take part in a sampled-token broadcast that the vllm-metal integration does not implement yet; refused at start-up by capability detection. Newer-runner integration is recorded as follow-up work"
         }
       },
-      "note": "Only versions in 'validated' have been run. 'source_audited' versions were read against the interfaces vllm-boltccl uses (docs/reference/framework-compatibility.md) and are not claimed as tested. Versions inside 'interface_compatible' that are neither are best-effort; an untested version is not treated as incompatible. The mandatory interfaces are checked by capability detection (vllm_boltccl/_vllm_compat.py); a missing one is a hard error."
+      "note": "Runtime validation and source audit are different claims. Only versions in 'validated' have been run. 'source_audited' versions were read against the interfaces vllm-boltccl uses (docs/reference/framework-compatibility.md): that is API compatibility from reading, not runtime validation. 'best_effort_range' is the declared range of the packaging and the start-up note; versions inside it that are in neither list (0.32 to 0.35) were not run and were not audited individually, and similar interfaces at the endpoints do not establish them. An untested version is not treated as incompatible: the mandatory interfaces are checked by capability detection (vllm_boltccl/_vllm_compat.py) and a missing one is a hard error.",
+      "engine_extra_note": "the upper bound <0.37 only stops a resolver from choosing a version above the newest one that was audited (0.36.x); it is a packaging guard, not validation"
     },
     "torch": {
       "validated": "2.13.0",

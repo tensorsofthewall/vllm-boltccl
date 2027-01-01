@@ -19,9 +19,9 @@ model = {}
 for node in ast.parse((ROOT / "vllm_boltccl" / "_vllm_compat.py").read_text()).body:
     if isinstance(node, (ast.Assign, ast.AnnAssign)):
         target = node.targets[0] if isinstance(node, ast.Assign) else node.target
-        if isinstance(target, ast.Name) and target.id in ("VALIDATED_VLLM", "SOURCE_AUDITED_VLLM", "INTERFACE_COMPATIBLE", "KNOWN_INCOMPATIBLE_VLLM"):
+        if isinstance(target, ast.Name) and target.id in ("VALIDATED_VLLM", "SOURCE_AUDITED_VLLM", "BEST_EFFORT_RANGE", "KNOWN_INCOMPATIBLE_VLLM"):
             model[target.id] = ast.literal_eval(node.value)
-lo, hi = model.get("INTERFACE_COMPATIBLE", (None, None))
+lo, hi = model.get("BEST_EFFORT_RANGE", (None, None))
 
 pyproject = (ROOT / "pyproject.toml").read_text()
 checks = {
@@ -29,7 +29,7 @@ checks = {
     "python.requires": (manifest["python"]["requires"], re.search(r'requires-python\s*=\s*"([^"]+)"', pyproject).group(1)),
     "frameworks.vllm.validated": (tuple(manifest["frameworks"]["vllm"]["validated"]), model.get("VALIDATED_VLLM")),
     "frameworks.vllm.source_audited": (tuple(manifest["frameworks"]["vllm"]["source_audited"]), model.get("SOURCE_AUDITED_VLLM")),
-    "frameworks.vllm.interface_compatible": (manifest["frameworks"]["vllm"]["interface_compatible"], f">={'.'.join(map(str, lo))},<{'.'.join(map(str, hi))}" if lo else None),
+    "frameworks.vllm.best_effort_range": (manifest["frameworks"]["vllm"]["best_effort_range"], f">={'.'.join(map(str, lo))},<{'.'.join(map(str, hi))}" if lo else None),
     "frameworks.vllm.known_incompatible": (sorted(manifest["frameworks"]["vllm"]["known_incompatible"]), sorted(model.get("KNOWN_INCOMPATIBLE_VLLM", {}))),
 }
 assert not set(model.get("VALIDATED_VLLM", ())) & set(model.get("KNOWN_INCOMPATIBLE_VLLM", {})), "a version cannot be both validated and known incompatible"

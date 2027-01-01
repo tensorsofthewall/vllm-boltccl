@@ -92,7 +92,7 @@ class Checker:
     def check_links_and_assets(self, rel, text):
         repo = re.escape(self.config["repo"])
         url = re.compile(rf"github\.com/{repo}/(?:releases/(?:download|tag)|archive/refs/tags)/v(?P<v>{VERSION})")
-        patterns = [("url", url)] + [("asset", p) for p in asset_patterns(self.manifest.get("release_assets", []))]
+        patterns = [("url", url)] + [("asset", p) for p in asset_patterns(self.manifest.get("release_assets", []) + self.manifest.get("other_torch_series_assets", []))]
         seen = set()
         for kind, rx in patterns:
             for m in rx.finditer(text):

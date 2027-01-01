@@ -139,7 +139,7 @@ def main():
     tag = args.tag or f"v{version}"
     version = tag[1:]
     repo = args.repo or f"tensorsofthewall/{manifest['project']}"
-    templates = manifest.get("release_assets") or []
+    templates = (manifest.get("release_assets") or []) + (manifest.get("other_torch_series_assets") or [])  # GitHub-release-only wheels included
     rep = mc.Report(f"public release {repo} {tag}")
     if not templates:
         rep.add(mc.ERROR, "compatibility.json has no release_assets")

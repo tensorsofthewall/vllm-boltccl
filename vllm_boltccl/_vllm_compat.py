@@ -2,10 +2,13 @@
 
 The policy (docs/reference/framework-compatibility.md has the interface table behind it):
 
-* ``VALIDATED_VLLM``: versions actually run end to end (CUDA + CPU pipeline over the Thunderbolt link). Only these are claimed as tested.
-* ``SOURCE_AUDITED_VLLM``: versions whose sources were read against the interfaces below but that have not been run yet.
-* ``INTERFACE_COMPATIBLE``: the range the audit brackets (lower bound inclusive, upper bound exclusive). A version inside it that is neither validated nor
-  audited is best-effort; a version outside it is best-effort too, with a stronger note. An untested version is not treated as incompatible.
+* ``VALIDATED_VLLM``: versions actually run end to end (CUDA + CPU pipeline over the Thunderbolt link). Only these are claimed as tested (runtime validation).
+* ``SOURCE_AUDITED_VLLM``: versions whose sources were read against the interfaces below but that have not been run yet (source-audited API compatibility,
+  which is NOT runtime validation).
+* ``BEST_EFFORT_RANGE``: the declared best-effort range (lower bound inclusive, upper bound exclusive): the span between the lowest validated and the highest
+  audited version, plus nothing else. It is a declaration of what the packaging and the start-up note cover, not evidence: versions inside it that are neither
+  validated nor audited were not run and were not audited individually (similar endpoint interfaces do not establish them), and a version outside it is
+  best-effort too, with a stronger note. An untested version is not treated as incompatible.
 * ``KNOWN_INCOMPATIBLE_VLLM``: versions that must be refused (version -> reason). Empty: none is known.
 
 Nothing here decides by the version number alone whether the package works. What it needs from vLLM is checked by capability (``missing_capabilities``),
@@ -19,7 +22,7 @@ import warnings
 
 VALIDATED_VLLM = ("0.31.0",)
 SOURCE_AUDITED_VLLM = ("0.36.0",)
-INTERFACE_COMPATIBLE = ((0, 31, 0), (0, 37, 0))  # [lower, upper): the audited interface span
+BEST_EFFORT_RANGE = ((0, 31, 0), (0, 37, 0))  # [lower, upper): declared best-effort range (not validation)
 KNOWN_INCOMPATIBLE_VLLM: dict = {}
 
 DOCS = "docs/reference/framework-compatibility.md"
@@ -48,7 +51,7 @@ def installed_version():
 
 
 def classify(version):
-    """One of: 'not-installed', 'known-incompatible', 'validated', 'source-audited', 'interface-compatible', 'untested-in-range', 'outside-range'."""
+    """One of: 'not-installed', 'known-incompatible', 'validated', 'source-audited', 'untested-in-range', 'outside-range'."""
     if version is None:
         return "not-installed"
     base = version.split("+")[0]
@@ -59,7 +62,7 @@ def classify(version):
     if base in SOURCE_AUDITED_VLLM:
         return "source-audited"
     parsed = parse_version(base)
-    if parsed is not None and INTERFACE_COMPATIBLE[0] <= parsed < INTERFACE_COMPATIBLE[1]:
+    if parsed is not None and BEST_EFFORT_RANGE[0] <= parsed < BEST_EFFORT_RANGE[1]:
         return "untested-in-range"
     return "outside-range"
 
@@ -67,16 +70,17 @@ def classify(version):
 def describe(version) -> str:
     """One sentence on where ``version`` stands (used in the one-time note and in error messages)."""
     status = classify(version)
-    lo, hi = (".".join(map(str, INTERFACE_COMPATIBLE[0])), ".".join(map(str, INTERFACE_COMPATIBLE[1])))
+    lo, hi = (".".join(map(str, BEST_EFFORT_RANGE[0])), ".".join(map(str, BEST_EFFORT_RANGE[1])))
     if status == "validated":
         return f"vLLM {version} is a validated version"
     if status == "source-audited":
-        return (f"vLLM {version} was read against the interfaces vllm-boltccl uses (source-audited) but has not been run with it yet; "
+        return (f"vLLM {version} was read against the interfaces vllm-boltccl uses (source-audited API compatibility) but has not been run with it (no runtime validation); "
                 f"validated: {', '.join(VALIDATED_VLLM)}")
     if status == "untested-in-range":
-        return f"vLLM {version} lies between the audited versions (interface span >={lo},<{hi}) but was neither run nor audited; validated: {', '.join(VALIDATED_VLLM)}"
+        return (f"vLLM {version} is inside the declared best-effort range (>={lo},<{hi}) but was neither run nor audited individually, so nothing is established for it; "
+                f"validated: {', '.join(VALIDATED_VLLM)}")
     if status == "outside-range":
-        return (f"vLLM {version} is outside the interface span that was audited (>={lo},<{hi}); it is used on a best-effort basis if every required interface "
+        return (f"vLLM {version} is outside the declared best-effort range (>={lo},<{hi}); it is used on a best-effort basis if every required interface "
                 f"is present; validated: {', '.join(VALIDATED_VLLM)}")
     if status == "known-incompatible":
         return f"vLLM {version} is known to be incompatible: {KNOWN_INCOMPATIBLE_VLLM[version.split('+')[0]]}"
@@ -209,8 +213,9 @@ def require_row_order_hooks(runner) -> None:
     if missing:
         raise VllmCapabilityError(
             f"vllm-boltccl: a CUDA or CPU stage paired with a Metal (vllm-metal) stage needs vLLM's V1 model runner, and this vLLM ({installed_version()}) "
-            f"does not provide: {', '.join(missing)}. vLLM 0.36 removed the V1 runner; its V2 runner also expects every pipeline rank to take part in "
-            "a sampled-token broadcast that vllm-metal does not implement. Use vLLM 0.31.0 with VLLM_USE_V2_MODEL_RUNNER=0 on both hosts for the CUDA/CPU and Metal "
+            f"does not provide: {', '.join(missing)}. CUDA-Metal pipeline parallelism is currently incompatible with this integration on vLLM 0.36 and later: "
+            "vLLM removed the V1 runner, and its V2 runner expects every pipeline rank to take part in a sampled-token broadcast that the vllm-metal "
+            "integration does not implement yet (it needs integration work, it is not a limit of heterogeneous pipelines). Use vLLM 0.31.0 with VLLM_USE_V2_MODEL_RUNNER=0 on both hosts for the CUDA/CPU and Metal "
             f"pairing (see {DOCS}); a CUDA-CUDA or CUDA-CPU pipeline does not need this.")
 
 

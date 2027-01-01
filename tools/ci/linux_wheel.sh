@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Runs INSIDE the manylinux_2_28 container: tools/ci/linux_wheel.sh <out-dir>
+# Runs INSIDE the manylinux_2_28 container: tools/ci/linux_wheel.sh <out-dir> <torch-version>
+# <torch-version> (for example 2.14.0 or 2.13.0) is the PyTorch the wheels are built against; a series other than the primary one yields +torchX.Y wheels.
 # Expects /src/vllm-boltccl (this repository) and /src/boltccl (the BoltCCL core at the commit being released against). Builds the CUDA 13 core archive, then builds
 # the wheel twice per supported CPython (3.12 and 3.13) with the release recipe (build, auditwheel repair against manylinux_2_28, inspect) and compares the two; one wheel per CPython is left in <out-dir>.
 set -euo pipefail
 OUT=${1:?output directory}
+TORCH_VERSION=${2:?PyTorch version to build against, for example 2.14.0}
 SRC=/src
 git config --global --add safe.directory '*'
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -20,9 +22,9 @@ export BOLTCCL_ROOT=$(ls -d /w/pfx/boltccl-*)
 : > "$OUT/reproducibility.txt"; : > "$OUT/build-environment.txt"
 for PYTAG in cp312-cp312 cp313-cp313; do
     PYBIN=/opt/python/$PYTAG/bin
-    # PyTorch 2.14.0 from PyPI: the Linux build is CUDA 13.0 and brings the CUDA runtime as pip packages, which is what the wheel is repaired against
+    # PyTorch $TORCH_VERSION from PyPI: the Linux build is CUDA 13.0 and brings the CUDA runtime as pip packages, which is what the wheel is repaired against
     bash "$HERE/bootstrap_pip.sh" "$PYBIN/python"
-    "$PYBIN/pip" install -q "torch==2.14.0" "build==1.6.1" "auditwheel==6.8.2" "patchelf==0.17.2.4" numpy setuptools wheel
+    "$PYBIN/pip" install -q "torch==$TORCH_VERSION" "build==1.6.1" "auditwheel==6.8.2" "patchelf==0.17.2.4" numpy setuptools wheel
     { echo "# $PYTAG"; "$PYBIN/pip" freeze; } >> "$OUT/build-environment.txt"
     for n in 1 2; do
         rm -rf "$SRC/vllm-boltccl/build"

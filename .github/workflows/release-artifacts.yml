@@ -1,7 +1,8 @@
 name: release-artifacts
 
 # Builds, validates and describes the vllm-boltccl release artifacts from one exact commit of this repository and one exact commit of the BoltCCL core: a source
-# distribution and the platform wheels that bundle the native backend (Linux x86_64 manylinux_2_28 with CUDA 13, macOS arm64). The wheels are installed without
+# distribution and the platform wheels that bundle the native backend (Linux x86_64 manylinux_2_28 with CUDA 13, macOS arm64), each for the primary PyTorch series (2.14:
+# the PyPI wheels) and the retained 2.13 series (local version +torch2.13: GitHub release assets only, never uploaded to PyPI). The wheels are installed without
 # torch-boltccl and tested. It only uploads GitHub Actions artifacts: no tag, no GitHub Release, no package upload, and no tag trigger.
 on:
   workflow_dispatch:
@@ -91,9 +92,13 @@ jobs:
           if-no-files-found: error
 
   linux-wheel:
-    name: Linux wheels (manylinux_2_28, CUDA 13, PyTorch 2.14.0, CPython 3.12 and 3.13)
+    name: Linux wheels (manylinux_2_28, CUDA 13, PyTorch ${{ matrix.torch }}, CPython 3.12 and 3.13)
     needs: guard
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        torch: ["2.14.0", "2.13.0"]  # the primary series first; compatibility.json binary.primary_torch_series names it, every other series gets the +torchX.Y local version
     outputs:
       boltccl_sha: ${{ steps.core_sha.outputs.sha }}
     steps:
@@ -111,7 +116,7 @@ jobs:
       - name: Build, repair, inspect and rebuild in manylinux_2_28
         run: |
           mkdir -p out
-          docker run --rm -v "$PWD:/src" -w /src/vllm-boltccl "$MANYLINUX_IMAGE" bash tools/ci/linux_wheel.sh /src/out
+          docker run --rm -v "$PWD:/src" -w /src/vllm-boltccl "$MANYLINUX_IMAGE" bash tools/ci/linux_wheel.sh /src/out ${{ matrix.torch }}
           sudo chown -R "$USER" out
           ls -lR out
       - name: Reproducibility and size
@@ -120,46 +125,66 @@ jobs:
           stat -c '%n %s bytes' out/*.whl | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: wheel-linux-x86_64
+          name: wheel-linux-x86_64-torch${{ matrix.torch }}
           path: out/
           retention-days: 14
           if-no-files-found: error
 
   linux-clean-install:
-    name: Linux clean install and tests (python ${{ matrix.py }}, torch 2.14.0 + vLLM 0.36.0, no torch-boltccl, no BoltCCL)
+    name: Linux clean install and tests (python ${{ matrix.py }}, torch ${{ matrix.torch }} + vLLM ${{ matrix.vllm }}, ${{ matrix.suite }}; no torch-boltccl, no BoltCCL)
     needs: linux-wheel
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         include:
+          # primary configuration: the PyPI-series wheel with vLLM 0.36.0 (which pins torch 2.14.0)
           - py: "3.12"
             tag: cp312
             image: python@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1
+            torch: "2.14.0"
+            vllm: "0.36.0"
+            suite: primary
           - py: "3.13"
             tag: cp313
             image: python@sha256:fe14fd57a4c0361110eaa0c284112b189750bcb43fb04bb5d1ee7b7744027ccf
+            torch: "2.14.0"
+            vllm: "0.36.0"
+            suite: primary
+          # retained validated configuration: the +torch2.13 wheel with vLLM 0.31.0 (which pins torch 2.13.0); compatibility-relevant tests only
+          - py: "3.12"
+            tag: cp312
+            image: python@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1
+            torch: "2.13.0"
+            vllm: "0.31.0"
+            suite: compatibility
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: wheel-linux-x86_64
+          name: wheel-linux-x86_64-torch${{ matrix.torch }}
           path: dl
       - name: Free disk space for torch and vLLM
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup
           df -h /
-      - name: Install the wheel with vLLM in a bare python:${{ matrix.py }}-slim and run the transport tests
+      - name: Install the wheel with vLLM in a bare python:${{ matrix.py }}-slim and run the tests
+        env:
+          VLLM_VERSION: ${{ matrix.vllm }}
+          TORCH_VERSION: ${{ matrix.torch }}
+          SUITE: ${{ matrix.suite }}
         run: |
           mkdir wh && cp dl/*-${{ matrix.tag }}-*.whl wh/ && ls wh
-          docker run --rm -v "$PWD/wh:/wh:ro" -v "$PWD:/repo:ro" "${{ matrix.image }}" bash -c '
+          docker run --rm -e VLLM_VERSION -e TORCH_VERSION -e SUITE -v "$PWD/wh:/wh:ro" -v "$PWD:/repo:ro" "${{ matrix.image }}" bash -c '
             set -e
             apt-get update -qq && apt-get install -y -qq git >/dev/null
             python -m venv /clean && . /clean/bin/activate
             bash /repo/tools/ci/bootstrap_pip.sh
-            pip install -q "vllm==0.36.0" pytest numpy
-            pip install -q /wh/*.whl
+            pip install -q "vllm==$VLLM_VERSION" pytest numpy
+            pip install -q --no-deps /wh/*.whl
             pip list | grep -i -E "^(torch|vllm|vllm-boltccl|numpy|torch-boltccl|exo-boltccl) " || true
+            # the torch that vLLM brought must be the series the wheel was built for, and nothing may have been replaced
+            python -c "import torch, sys; assert torch.__version__.split(\"+\")[0] == sys.argv[1], (torch.__version__, sys.argv[1]); print(\"torch\", torch.__version__)" "$TORCH_VERSION"
             # torch-boltccl must be absent: that is the point of the standalone architecture
             python -c "import importlib.util as u; assert u.find_spec(\"torch_boltccl\") is None, \"torch_boltccl is installed\"; print(\"torch_boltccl: absent\")"
             ! pip show torch-boltccl >/dev/null 2>&1
@@ -170,16 +195,23 @@ jobs:
             python -m vllm_boltccl.info
             python -m vllm_boltccl.patches --list
             python -m vllm_boltccl.patches --path vllm-metal-0001-pluggable-pp-transport.patch
-            cd /r && CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=2 python -m pytest -q -p no:cacheprovider tests/test_native_backend.py tests/test_independence.py tests/test_patches.py tests/test_plugin_contract.py tests/test_roworder.py tests/test_wire_vllm_parity.py'
+            cd /r
+            if [ "$SUITE" = primary ]; then
+                TESTS="tests/test_native_backend.py tests/test_independence.py tests/test_patches.py tests/test_plugin_contract.py tests/test_roworder.py tests/test_wire_vllm_parity.py tests/test_vllm_compat.py tests/test_transport_policy.py"
+            else
+                TESTS="tests/test_vllm_compat.py tests/test_plugin_contract.py tests/test_backends.py tests/test_hetero_worker.py tests/test_transport_policy.py tests/test_wire_vllm_parity.py tests/test_independence.py tests/test_docs_consistency.py"
+            fi
+            CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=2 python -m pytest -q -p no:cacheprovider $TESTS'
 
   macos-wheel:
-    name: macOS arm64 wheel (CPython ${{ matrix.py }}, PyTorch 2.14.0, deployment target 14.0)
+    name: macOS arm64 wheel (CPython ${{ matrix.py }}, PyTorch ${{ matrix.torch }}, deployment target 14.0)
     needs: guard
     runs-on: macos-15
     strategy:
       fail-fast: false
       matrix:
         py: ["3.12", "3.13"]
+        torch: ["2.14.0", "2.13.0"]  # see the Linux job: the primary series first, the other series gets the +torchX.Y local version
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -197,7 +229,7 @@ jobs:
           MACOSX_DEPLOYMENT_TARGET: "14.0"
         run: |
           bash vllm-boltccl/tools/ci/bootstrap_pip.sh
-          python -m pip install --quiet "torch==2.14.0" "build==1.6.1" numpy setuptools wheel
+          python -m pip install --quiet "torch==${{ matrix.torch }}" "build==1.6.1" numpy setuptools wheel
           mkdir -p out/inputs
           (cd boltccl && scripts/package_native.sh --out "$PWD/../core")
           cp core/boltccl-*.tar.gz out/inputs/
@@ -217,7 +249,7 @@ jobs:
         run: |
           python -m venv /tmp/clean && . /tmp/clean/bin/activate
           bash "$GITHUB_WORKSPACE/vllm-boltccl/tools/ci/bootstrap_pip.sh"
-          pip install --quiet "torch==2.14.0" pytest numpy
+          pip install --quiet "torch==${{ matrix.torch }}" pytest numpy
           pip install --quiet --no-deps out/*.whl
           pip list | grep -i -E "^(torch|vllm-boltccl|torch-boltccl|numpy) " || true
           python -c "import importlib.util as u; assert u.find_spec('torch_boltccl') is None; print('torch_boltccl: absent')"
@@ -226,7 +258,7 @@ jobs:
           cd /tmp/r && OMP_NUM_THREADS=2 pytest -q -p no:cacheprovider tests/test_native_backend.py tests/test_independence.py tests/test_patches.py tests/test_roworder.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: wheel-macos-arm64-py${{ matrix.py }}
+          name: wheel-macos-arm64-py${{ matrix.py }}-torch${{ matrix.torch }}
           path: out/
           retention-days: 14
           if-no-files-found: error
