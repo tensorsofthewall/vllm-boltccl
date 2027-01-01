@@ -27,6 +27,7 @@ HAS_METAL = importlib.util.find_spec("vllm_metal") is not None
 
 @pytest.mark.skipif(HAS_METAL, reason="vllm-metal installed: it owns the platform (see test_metal_platform_stays_owner_when_both_plugins_are_installed)")
 def test_platform_selected_by_vllm_discovery_has_tbccl_dist_backend_and_communicator():
+    pytest.importorskip("vllm", reason="vLLM is not installed in this environment")
     code = ("from vllm.platforms import current_platform as p; print(type(p).__name__, p.dist_backend, p.get_device_communicator_cls())")
     env = dict(os.environ, VLLM_TBCCL_ENABLE="1")
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env)

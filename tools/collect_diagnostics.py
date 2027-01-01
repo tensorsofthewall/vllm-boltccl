@@ -20,7 +20,7 @@ import shutil
 import subprocess
 import sys
 
-PACKAGES = ("tbccl", "torch-tbccl", "vllm-tbccl", "exo-tbccl", "torch", "vllm", "vllm-metal", "mlx", "exo", "numpy")
+PACKAGES = ("tbccl", "boltccl", "torch-tbccl", "torch-boltccl", "vllm-tbccl", "vllm-boltccl", "exo-tbccl", "exo-boltccl", "torch", "vllm", "vllm-metal", "mlx", "exo", "numpy")
 ENV_PREFIXES = ("TBCCL_", "TORCH_TBCCL_", "VLLM_TBCCL_", "EXO_TBCCL_", "TORCH_DISTRIBUTED_", "MASTER_", "WORLD_SIZE", "RANK", "NCCL_", "GLOO_")
 IFACE_HINT = re.compile(r"^(bridge|en|eth|thunderbolt|tb|lo)", re.I)
 

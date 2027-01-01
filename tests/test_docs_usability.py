@@ -15,7 +15,7 @@ import check_doc_commands as cdc  # noqa: E402
 DOCS = ROOT / "docs"
 CONF = (DOCS / "conf.py").read_text()
 SITE = re.search(r'^project = "([^"]+)"', CONF, re.M).group(1).lower()
-ADAPTER = SITE != "tbccl"
+ADAPTER = SITE != "boltccl"
 
 
 def read(rel):
@@ -181,7 +181,7 @@ class Troubleshooting(unittest.TestCase):
 
 
 class Onboarding(unittest.TestCase):
-    CHOOSER = {"tbccl": "Which path do I need?", "torch-tbccl": "Which commands do I run?", "vllm-tbccl": "Which pairing do I need?", "exo-tbccl": "Which integration do I have, and which do I want?"}
+    CHOOSER = {"boltccl": "Which path do I need?", "torch-boltccl": "Which commands do I run?", "vllm-boltccl": "Which pairing do I need?", "exo-boltccl": "Which integration do I have, and which do I want?"}
 
     def test_the_install_page_starts_with_a_decision(self):
         t = read("getting-started/install.md")
@@ -207,9 +207,9 @@ class Onboarding(unittest.TestCase):
     def test_immutable_tags_and_pins_are_unchanged(self):
         facts = {
             "exo-tbccl": ["tbccl-integration-v2", "tbccl-integration-v1", "d1497b28b89618172d273e70e9ac7992811635f5", "0.3.0", "0.3.1"],
-            "vllm-tbccl": ["v0.31.0-tbccl1", "fa4f934586bc27ac974a54183237594d1dc28fc5", "0.31.0"],
+            "vllm-boltccl": ["v0.31.0-tbccl1", "fa4f934586bc27ac974a54183237594d1dc28fc5", "0.31.0"],
             "torch-tbccl": ["--no-deps", "2.13.0", "cu130"],
-            "tbccl": ["tbccl-0.6.1-linux-x86_64.tar.gz", "SHA256SUMS", "TBCCL::tbccl_c"],
+            "boltccl": ["tbccl-0.6.1-linux-x86_64.tar.gz", "SHA256SUMS", "TBCCL::tbccl_c"],
         }
         text = read("getting-started/install.md")
         for fact in facts[SITE]:
@@ -226,7 +226,7 @@ class Onboarding(unittest.TestCase):
         self.assertRegex(section(ladder, "The verification order"), r"(?s)Exo.*IPv6.*TBCCL.*IPv4|IPv6 link-local multicast, the second IPv4 TCP")
 
     def test_vllm_keeps_the_pairings_distinct(self):
-        if SITE != "vllm-tbccl":
+        if SITE != "vllm-boltccl":
             self.skipTest("vllm only")
         t = section(read("getting-started/install.md"), "Which pairing do I need?")
         for fact in ("CUDA and CPU", "CUDA and Metal", "v0.31.0-tbccl1", "VLLM_TBCCL_BACKEND"):
@@ -256,7 +256,7 @@ class Contributors(unittest.TestCase):
         text = read("development/code-map.md")
         self.assertIn("where-should-this-change-go.md", text)
         if ADAPTER:
-            self.assertIn("tbccl.tensorsofthewall.com/en/latest/development/code-map.html", text)
+            self.assertIn("boltccl.tensorsofthewall.com/en/latest/development/code-map.html", text)
 
     def test_testing_page_says_what_hardware_each_tier_needs(self):
         t = section(read("development/testing.md"), "What needs what")
@@ -282,9 +282,9 @@ class CrossLinks(unittest.TestCase):
     def test_architecture_points_to_the_other_side_of_the_boundary(self):
         arch = read("concepts/architecture.md")
         if ADAPTER:
-            self.assertIn("tbccl.tensorsofthewall.com/en/latest/concepts/architecture.html", arch)
+            self.assertIn("boltccl.tensorsofthewall.com/en/latest/concepts/architecture.html", arch)
         else:
-            for a in ("torch-tbccl", "vllm-tbccl", "exo-tbccl"):
+            for a in ("torch-boltccl", "vllm-boltccl", "exo-boltccl"):
                 self.assertIn(f"{a}.tensorsofthewall.com/en/latest/concepts/architecture.html", arch)
 
 

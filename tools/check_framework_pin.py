@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the vllm-metal fork pin of vllm-tbccl. Stable releases pin an immutable tag of the maintained fork, never a moving branch.
+"""Check the vllm-metal fork pin of vllm-boltccl. Stable releases pin an immutable tag of the maintained fork, never a moving branch.
 
     check_framework_pin.py                  offline: the pin is well formed, and the reference patch still matches the recorded provenance (header SHA and file checksum)
     check_framework_pin.py --online         additionally: the fork tag exists on GitHub and resolves to the recorded SHA (release pin integrity), then the current-ecosystem consistency check

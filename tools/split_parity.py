@@ -11,7 +11,7 @@ A step is one model forward: step 0 is the prefill of all prompt rows, later ste
 exercises prefill and decode. ``--wrong`` runs the negative control (residual dropped) that the comparison must flag.
 
 Usage (the two machines exchange .safetensors/.json files; no network is involved):
-  cuda-full / cuda-second  run on the CUDA host (vllm-tbccl venv)       metal-full / metal-second  run on the Mac (MLX venv)
+  cuda-full / cuda-second  run on the CUDA host (vllm-boltccl venv)       metal-full / metal-second  run on the Mac (MLX venv)
   compare                  runs anywhere with torch
 """
 import argparse

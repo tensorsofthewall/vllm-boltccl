@@ -2,6 +2,45 @@
 
 All notable user-facing changes are recorded here. The format follows Keep a Changelog, and the project follows Semantic Versioning once it has releases. 0.2.0 is the first release; it is experimental.
 
+## 0.4.0
+
+### Renamed
+
+- The distribution, repository and site are now **vllm-boltccl** (formerly vllm-tbccl); BoltCCL was formerly TBCCL. The import package `vllm_tbccl`, the c10d backend
+  name `"tbccl"`, the `VLLM_TBCCL_*` variables and the C ABI are unchanged. Install vllm-boltccl **after uninstalling** vllm-tbccl; importing with both installed
+  fails with the repair commands (see the migration page).
+
+### Changed
+
+- The wheels bundle BoltCCL 0.8.0. They are built against a BoltCCL **without** the native RDMA transport: vLLM stays on TCP in this release, no RDMA code is
+  linked, and `TBCCL_TRANSPORT=native` fails closed (an `unsupported` error at communicator creation). `setup.py` refuses a BoltCCL prefix that has the native transport unless `VLLM_TBCCL_ALLOW_NATIVE_CORE=1`.
+  `python -m vllm_tbccl.info` reports `core` (`tcp`).
+
+### Changed (carried from the development line after 0.3.1)
+
+- A collective (`all_reduce`, `broadcast`, `all_gather`) that this rank refuses on its own arguments (a tensor that cannot be mapped, such as a
+  non-contiguous one or a dtype without a reduction; an operation outside the supported set; a root out of range) now **aborts the process group on every
+  rank**, then raises the same error as before on the refusing rank. The call never reaches TBCCL, so without the abort the peers would pair their copy of
+  it with this rank's next collective. Operations the backend does not implement at all (`reduce`, `scatter`, ...) and one-rank groups are refused alike by
+  every rank and abort nothing. This keeps the contract of TBCCL, which aborts the communicator when it rejects a collective at any group size
+  (float16/bfloat16 at three or more ranks, for example, now fails the group where it used to leave it usable). Point-to-point refusals are unchanged.
+  The reason a peer receives is best effort; the failure itself is not. Code that caught such an error and went on must recreate the process group.
+- `gather` (two ranks) joins the refusal rule: a rank that refuses its own `gather` arguments (an output list that does not match the input, a root out of
+  range, a tensor that cannot be mapped) now aborts the group instead of leaving the peer's half of the gather waiting. A group that is not two ranks is
+  still refused alike by every rank and aborts nothing.
+- A collective with **zero elements** is handed to TBCCL like any other, except in a one-rank group. It used to be completed locally, which hid a count
+  disagreement (one rank passing zero elements while its peers pass some). From three ranks up TBCCL now judges it and fails every rank with
+  `protocol_mismatch`. **With two ranks TBCCL carries no descriptor and cannot see any count disagreement** (zero against eight, or eight against sixteen):
+  the call may complete on both ranks, or hang, and the leftover bytes can corrupt the next collective (a broadcast root with eight elements against an empty
+  peer was observed to hand the next `all_reduce` a wrong result without an error). Pass the same element count on every rank.
+
+### Fixed
+
+- Building against a TBCCL prefix with the native Verbs transport: the extension now links what the static libraries need, as
+  the prefix's `tbccl.pc` exports it (`Libs.private`: `libibverbs` on Linux, `librdma` on macOS). Such a build previously
+  succeeded and then failed to import with an undefined symbol. TCP-only prefixes are linked as before. A native-enabled
+  build needs that library present to import.
+
 ## 0.3.1
 
 Security-maintenance patch release. There is no change to the adapter source (`csrc/`, `vllm_tbccl/`), the supported vLLM 0.31.0 line, the TBCCL C ABI (1) or the wire protocol (4); the version string is the only source difference. It is experimental.

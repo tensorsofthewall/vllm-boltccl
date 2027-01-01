@@ -12,7 +12,7 @@ INDEX = (DOCS / "index.md").read_text()
 CSS = (DOCS / "_static" / "custom.css").read_text()
 CONF = (DOCS / "conf.py").read_text()
 SITE = re.search(r'^project = "([^"]+)"', CONF, re.M).group(1).lower()
-SITES = ["tbccl", "torch-tbccl", "vllm-tbccl", "exo-tbccl"]
+SITES = ["boltccl", "torch-boltccl", "vllm-boltccl", "exo-boltccl"]
 DOCS_URL = "https://{}.tensorsofthewall.com/en/latest/"
 GITHUB = "https://github.com/tensorsofthewall/{}"
 
@@ -88,11 +88,11 @@ class EcosystemNavigation(unittest.TestCase):
         self.assertRegex(nav_block(), r'<nav class="tb-eco" aria-label="[^"]{10,}"')
 
     def test_every_project_is_linked_with_docs_and_source_somewhere(self):
-        if SITE != "tbccl":
+        if SITE != "boltccl":
             self.skipTest("the card overview lives on the TBCCL site")
         for site in SITES:
             self.assertIn(GITHUB.format(site), INDEX)
-            if site != "tbccl":
+            if site != "boltccl":
                 self.assertIn(DOCS_URL.format(site), INDEX)
 
 
@@ -118,7 +118,7 @@ class Claims(unittest.TestCase):
 class Figure(unittest.TestCase):
     def test_svg_is_accessible(self):
         svgs = re.findall(r"<svg\b.*?</svg>", INDEX, re.S)
-        if SITE != "tbccl":
+        if SITE != "boltccl":
             self.assertFalse(svgs)
             return
         self.assertEqual(len(svgs), 2, "a wide and a narrow variant")

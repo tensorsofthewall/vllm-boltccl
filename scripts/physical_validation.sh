@@ -1,11 +1,12 @@
 #!/bin/bash
+. "$(dirname "$0")/_hosts.sh"; : "${MAC_DIR:?set MAC_DIR (the adapter checkout on the Mac)}"
 # the vLLM 0.31 alignment work physical session over the Thunderbolt link: real vLLM 0.31.0 serving engine, PP=2/TP=1, Linux CUDA stage + Mac CPU stage, unpatched vLLM + vllm-tbccl.
 #   physical_validation.sh <A|B> <tag> [trace]      A = Linux first (API on Linux), B = Mac first (API on the Mac)
 # Phases (AER read after each): short, medium, sequential, concurrent(12), cancel, shutdown. Stops at the first failed phase or when the operator-set AER gate trips:
 #   stop on any new nonfatal/fatal or interface change, or more than ${MAX_NEW_TIMEOUT:-0} new correctable Timeouts since the session start.
 ORI=$1; TAG=$2; TRACE=$3; R=$(cd "$(dirname "$0")/.." && pwd); cd $R; D=results/physical/$TAG; mkdir -p $D
 PY=${VENV:-$R/.venv-vllm031/bin/python}; MODEL=$HOME/models/Qwen3-0.6B
-[ $ORI = A ] && { ORDER=linuxfirst; API=http://192.168.3.2:8170; } || { ORDER=macfirst; API=http://192.168.3.1:8170; }
+[ $ORI = A ] && { ORDER=linuxfirst; API=http://$LINUX_IP:8170; } || { ORDER=macfirst; API=http://$MAC_IP:8170; }
 EXTRA="VLLM_USE_V2_MODEL_RUNNER=0"; [ "$TRACE" = trace ] && EXTRA="$EXTRA VLLM_TBCCL_TRACE=1 VLLM_TBCCL_TRACE_FILE=results/${TAG}_trace"
 aer_val() { sed -n "s/.*$1=\([0-9]*\).*/\1/p" <<< "$2"; }
 START=$(scripts/aer_snapshot.sh); echo "start: $START" | tee $D/aer.txt
@@ -28,8 +29,8 @@ done
 t0=$(date +%s.%N); scripts/cross_host_engine.sh down $TAG
 for i in $(seq 1 60); do [ "$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | tr -d ' ')" -lt 1500 ] && break; sleep 1; done
 echo "shutdown: GPU memory returned after $(python3 -c "import time;print(round(time.time()-$t0,1))") s" | tee -a $D/phases.txt
-ssh -o BatchMode=yes tbccl-mac "ps -axo pid,command | grep -c '[v]llm serve'" </dev/null | sed 's/^/Mac vllm processes left: /' | tee -a $D/phases.txt
+ssh -o BatchMode=yes $MAC_HOST "ps -axo pid,command | grep -c '[v]llm serve'" </dev/null | sed 's/^/Mac vllm processes left: /' | tee -a $D/phases.txt
 gate shutdown
-cp results/${TAG}_linux.log $D/linux.log 2>/dev/null; ssh -o BatchMode=yes tbccl-mac "cat ~/projects/vllm-tbccl/results/${TAG}_mac.log" </dev/null > $D/mac.log 2>/dev/null
-[ "$TRACE" = trace ] && { cp results/${TAG}_trace* $D/ 2>/dev/null; scp -q "tbccl-mac:projects/vllm-tbccl/results/${TAG}_trace*" $D/ 2>/dev/null; }
+cp results/${TAG}_linux.log $D/linux.log 2>/dev/null; ssh -o BatchMode=yes $MAC_HOST "cat $MAC_DIR/results/${TAG}_mac.log" </dev/null > $D/mac.log 2>/dev/null
+[ "$TRACE" = trace ] && { cp results/${TAG}_trace* $D/ 2>/dev/null; scp -q "$MAC_HOST:$MAC_DIR/results/${TAG}_trace*" $D/ 2>/dev/null; }
 echo "session $TAG done"

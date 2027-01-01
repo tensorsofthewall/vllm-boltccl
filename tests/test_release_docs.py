@@ -172,10 +172,10 @@ class ReleaseDocs(unittest.TestCase):
         core = self.root / "core"
         core.mkdir()
         bundled = CONFIG["versions"]["bundled_tbccl"]
-        (core / "compatibility.json").write_text(json.dumps({"project": "tbccl", "package": {"development_version": bundled, "public_version": bundled}}))
+        (core / "compatibility.json").write_text(json.dumps({"project": "boltccl", "package": {"development_version": bundled, "public_version": bundled}}))
         code, out = self.run_checker("--tbccl-root", str(core))
         self.assertEqual(code, 0, out)
-        (core / "compatibility.json").write_text(json.dumps({"project": "tbccl", "package": {"development_version": "9.9.9", "public_version": "9.9.9"}}))
+        (core / "compatibility.json").write_text(json.dumps({"project": "boltccl", "package": {"development_version": "9.9.9", "public_version": "9.9.9"}}))
         self.assertFails(f"bundles TBCCL {bundled} but the TBCCL checkout is 9.9.9", "--tbccl-root", str(core))
 
     @unittest.skipUnless("bundled_tbccl" in CONFIG.get("versions", {}), "TBCCL itself bundles nothing")

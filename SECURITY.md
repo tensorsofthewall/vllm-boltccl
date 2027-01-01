@@ -6,7 +6,7 @@ Security fixes are made against the latest release series only (currently 0.3.x)
 
 ## Package-manager and trust-store notice (October 2026)
 
-Private keys of eight eMudhra intermediate certificates were reported compromised in October 2026, and the affected emSign root (emSign ECC Root CA - G3) was removed from the CA bundles that Python tooling uses. This is not a vulnerability of this adapter or of any published release: the wheels contain no CA bundle and perform no TLS. It concerns the tools that fetch packages and the environments that build them. Use at least certifi 2026.10.19, pip 26.2.2 and uv 0.13.4 in every environment where you install the adapter or its framework; upgrading the `certifi` package does not patch an older pip, so upgrade pip itself. The details and the minimums for the other tools are in the [TBCCL security policy](https://tbccl.tensorsofthewall.com/en/latest/project/security-policy.html). The release workflows of this repository install a specific pip (from its hash-pinned wheel) and uv, build in a patched manylinux image and block the revoked emSign root in its system bundle; `tools/check_trust_dependencies.py` rejects affected pins.
+Private keys of eight eMudhra intermediate certificates were reported compromised in October 2026, and the affected emSign root (emSign ECC Root CA - G3) was removed from the CA bundles that Python tooling uses. This is not a vulnerability of this adapter or of any published release: the wheels contain no CA bundle and perform no TLS. It concerns the tools that fetch packages and the environments that build them. Use at least certifi 2026.10.19, pip 26.2.2 and uv 0.13.4 in every environment where you install the adapter or its framework; upgrading the `certifi` package does not patch an older pip, so upgrade pip itself. The details and the minimums for the other tools are in the [BoltCCL security policy](https://boltccl.tensorsofthewall.com/en/latest/project/security-policy.html). The release workflows of this repository install a specific pip (from its hash-pinned wheel) and uv, build in a patched manylinux image and block the revoked emSign root in its system bundle; `tools/check_trust_dependencies.py` rejects affected pins.
 
 ## Reporting a vulnerability
 
@@ -30,6 +30,6 @@ This is a volunteer-maintained project. Reports are acknowledged on a best-effor
 
 ## Scope
 
-This policy covers the vLLM platform plugin and the patch files under vllm_tbccl/patches/. Bugs in the plugin code and in the patch files under vllm_tbccl/patches/ are in scope. Behavior of vLLM, vllm-metal or TBCCL themselves should be reported to those projects.
+This policy covers the vLLM platform plugin and the patch files under vllm_tbccl/patches/. Bugs in the plugin code and in the patch files under vllm_tbccl/patches/ are in scope. Behavior of vLLM, vllm-metal or BoltCCL themselves should be reported to those projects.
 
-The supported deployment assumptions are described in the security model in the documentation: TBCCL assumes trusted peers on a trusted network.
+The supported deployment assumptions are described in the security model in the documentation: BoltCCL assumes trusted peers on a trusted network.

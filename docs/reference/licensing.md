@@ -1,6 +1,6 @@
 # License and third-party software
 
-vllm-tbccl is licensed under the Apache License, Version 2.0. The full text is in the `LICENSE` file at the repository root. Copyright 2026 Sandesh Bharadwaj.
+vllm-boltccl is licensed under the Apache License, Version 2.0. The full text is in the `LICENSE` file at the repository root. Copyright 2026 Sandesh Bharadwaj.
 
 Contributions are accepted under the same license (Apache-2.0, section 5).
 
@@ -17,13 +17,13 @@ A patch consists of the added and changed lines plus a few lines of unchanged up
 
 ## The package
 
-vllm-tbccl does not vendor or copy source from vLLM or vllm-metal. It declares them as dependencies and uses them through their public interfaces.
+vllm-boltccl does not vendor or copy source from vLLM or vllm-metal. It declares them as dependencies and uses them through their public interfaces.
 
 | Dependency | Role | License |
 |---|---|---|
 | vLLM | runtime dependency | Apache-2.0 |
 | vllm-metal | optional, Metal pairing | Apache-2.0 |
-| TBCCL (libtbccl) | statically linked into the wheel | Apache-2.0 |
+| BoltCCL (libtbccl) | statically linked into the wheel | Apache-2.0 |
 | PyTorch | runtime dependency | BSD-style |
 
 ## Notices

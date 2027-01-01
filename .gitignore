@@ -20,3 +20,6 @@ build/
 
 # Built native module
 *.so
+
+# Two-host script settings (addresses, ssh host); local only
+scripts/hosts.env

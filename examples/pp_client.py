@@ -5,7 +5,7 @@ import time
 import urllib.request
 
 p = argparse.ArgumentParser()
-p.add_argument("--url", default="http://192.168.3.2:8123")
+p.add_argument("--url", required=True, help="the server, for example http://<address>:<port>")
 p.add_argument("--model", required=True)
 p.add_argument("--ref", required=True, help="reference JSON: its prompt_token_ids are the prompts; token_ids are compared")
 p.add_argument("--out", default=None, help="write this run as a reference JSON (prompt_token_ids + token_ids)")

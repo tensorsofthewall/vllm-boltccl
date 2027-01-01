@@ -2,7 +2,7 @@
 """Check that compatibility.json agrees with vllm_tbccl/platform.py and pyproject.toml.
 
 The sources stay the single definition; this check fails when the manifest drifts from them. The TBCCL C ABI and wire protocol
-versions are defined by TBCCL and enforced by torch-tbccl; this project records which ones its validation used.
+versions are defined by TBCCL and enforced by torch-boltccl; this project records which ones its validation used.
 The files are read statically: nothing is imported.
 """
 import ast

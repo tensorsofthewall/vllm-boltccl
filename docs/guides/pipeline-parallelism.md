@@ -1,4 +1,4 @@
-# Pipeline parallelism over TBCCL
+# Pipeline parallelism over BoltCCL
 
 For a complete launch see the [quickstart](../getting-started/quickstart.md); this page explains the topology and what the plugin changes.
 
@@ -15,7 +15,7 @@ vLLM (mp executor, nnodes=2, PP=2, TP=1)
 ## Real hardware requirements
 
 - Cross-host engines need a direct link such as Thunderbolt 4 between the nodes. The executor's reverse-direction queues are blocked by an ordinary LAN firewall, so a LAN cannot be used as the pipeline link.
-- A dead worker on the headless node is not detected by vLLM's leader (an upstream vLLM limitation, not a TBCCL transport failure). Use client timeouts and an external liveness check ([known limitations](../project/limitations.md)).
+- A dead worker on the headless node is not detected by vLLM's leader (an upstream vLLM limitation, not a BoltCCL transport failure). Use client timeouts and an external liveness check ([known limitations](../project/limitations.md)).
 - Peer-failure behavior of the backend is validated on loopback and at backend level on the physical link; the engine-level behavior above is vLLM's.
 
 ## What the plugin changes
@@ -38,4 +38,4 @@ Tensors of model data go through `ProcessGroupTBCCL`; per-operation tracing is a
 
 ## Where the transport comes from
 
-The pipeline's activations cross the link through TBCCL's TCP transport; see TBCCL's [transports](https://tbccl.tensorsofthewall.com/en/latest/concepts/transports.html) and [heterogeneous communication](https://tbccl.tensorsofthewall.com/en/latest/concepts/heterogeneous-communication.html) pages. For Thunderbolt problems use the [link troubleshooting guide](https://tbccl.tensorsofthewall.com/en/latest/guides/thunderbolt-troubleshooting.html).
+The pipeline's activations cross the link through BoltCCL's TCP transport; see BoltCCL's [transports](https://boltccl.tensorsofthewall.com/en/latest/concepts/transports.html) and [heterogeneous communication](https://boltccl.tensorsofthewall.com/en/latest/concepts/heterogeneous-communication.html) pages. For Thunderbolt problems use the [link troubleshooting guide](https://boltccl.tensorsofthewall.com/en/latest/guides/thunderbolt-troubleshooting.html).

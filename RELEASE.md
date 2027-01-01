@@ -1,13 +1,13 @@
 # Release checklist
 
-This is the maintainer checklist for releasing vllm-tbccl. It contains no credentials and no machine-specific paths. The automation does the repetitive checks; the physical qualification is still a person's job. GitHub CI does not replace physical qualification.
+This is the maintainer checklist for releasing vllm-boltccl. It contains no credentials and no machine-specific paths. The automation does the repetitive checks; the physical qualification is still a person's job. GitHub CI does not replace physical qualification.
 
-First decide what kind of change this is: the table in [the maintenance policy](https://tbccl.tensorsofthewall.com/en/latest/development/maintenance.html#what-needs-physical-requalification) says which changes need none, a targeted run, or the full physical qualification. A documentation, test, CI or release-metadata change needs no physical run and normally needs no release at all.
+First decide what kind of change this is: the table in [the maintenance policy](https://boltccl.tensorsofthewall.com/en/latest/development/maintenance.html#what-needs-physical-requalification) says which changes need none, a targeted run, or the full physical qualification. A documentation, test, CI or release-metadata change needs no physical run and normally needs no release at all.
 
 ## Before tagging
 
 1. The CHANGELOG describes what changed for users in the version, with no development chronology.
-2. Set the version fields in `compatibility.json` (keep `released` false until the release is published) and run `python3 tools/check_release_state.py --tag vX.Y.Z`. It checks the version against the manifest, the sources, the CHANGELOG, the ABI and wire protocol, the TBCCL line (`--tbccl-root`) and refuses a stable tag on a release-candidate version.
+2. Set the version fields in `compatibility.json` (keep `released` false until the release is published) and run `python3 tools/check_release_state.py --tag vX.Y.Z`. It checks the version against the manifest, the sources, the CHANGELOG, the ABI and wire protocol, the BoltCCL line (`--tbccl-root`) and refuses a stable tag on a release-candidate version.
 3. Run the `maintenance` workflow by hand on `main`: no INTEGRITY FAILURE or RELEASE SURFACE FAILURE.
 4. Run the full test matrix on every platform the manifest lists, and the documented validation for the release; record the results in the validation page for the version.
 5. Physical qualification: the physical CUDA<->Metal pipeline-parallel campaign (concurrent requests, both orientations, parity with the single-rank reference) run from the public wheels and the pinned vllm-metal fork tag (a change to the adapter runtime, the row-order protocol, the Metal bridge or the framework pin needs it). Record the commands, the commit and the artifact checksums in the validation page.
@@ -18,7 +18,7 @@ First decide what kind of change this is: the table in [the maintenance policy](
 
 Before the tag exists, the release text is checked against the intended version. A version bump that leaves the README, the homepage or the installation commands describing the previous release must not pass.
 
-a. Run `python3 tools/check_release_docs.py --tbccl-root <TBCCL checkout> --tag vX.Y.Z`. It derives the version from the source and `compatibility.json` (not from the live ecosystem manifest, which is only updated after publishing) and checks the README status line, the documentation homepage, the download and tag URLs, every artifact name against `release_assets`, and the expected output of the version commands. The `release-preflight` workflow runs it too. The bundled TBCCL version (`versions.bundled_tbccl` in `tools/release_docs.json`) must be the TBCCL the wheel is built against; `--tbccl-root` cross-checks it.
+a. Run `python3 tools/check_release_docs.py --tbccl-root <TBCCL checkout> --tag vX.Y.Z`. It derives the version from the source and `compatibility.json` (not from the live ecosystem manifest, which is only updated after publishing) and checks the README status line, the documentation homepage, the download and tag URLs, every artifact name against `release_assets`, and the expected output of the version commands. The `release-preflight` workflow runs it too. The bundled BoltCCL version (`versions.bundled_tbccl` in `tools/release_docs.json`) must be the BoltCCL the wheel is built against; `--tbccl-root` cross-checks it.
 b. Read the installation commands of the README and the installation page once as a user would: current-version URLs, artifact names that exist in `release_assets`, and the version that the verification command should print.
 c. Check that benchmark tools are described as what they are: the benchmark runner and the framework providers are part of the source of a release, not of the binary archives or wheels.
 d. Review the release statements of the homepage and the README by eye. The checker confirms version numbers, not meaning.
@@ -30,7 +30,7 @@ i. **README as a PyPI long description.** `pyproject.toml` uses `readme = "READM
 
 ## Build, inspect and preflight
 
-8. Run the `release-artifacts` workflow on the release commit, passing the intended tag as `release_tag` where the workflow has that input. The guard job refuses to build when the tag, the package version, the manifest, the framework pin or the TBCCL line disagree. Only this workflow builds artifacts.
+8. Run the `release-artifacts` workflow on the release commit, passing the intended tag as `release_tag` where the workflow has that input. The guard job refuses to build when the tag, the package version, the manifest, the framework pin or the BoltCCL line disagree. Only this workflow builds artifacts.
 9. Run the `release-preflight` workflow with the intended tag. It must end with `READY`: version and manifest consistency, the pins, the tooling tests, the links, the documentation build, a free tag name, and a successful `release-artifacts` run for exactly this commit whose artifacts have the expected names, SBOMs and checksums. It publishes nothing.
 10. Public-artifact smoke: install the built artifacts in a clean environment (never an editable install, never a path inside a working tree) and run the smoke check from the installation documentation.
 
@@ -46,18 +46,18 @@ i. **README as a PyPI long description.** `pyproject.toml` uses `readme = "READM
 
 16. `python3 tools/verify_public_release.py --download` verifies the release from the outside: the release and tag exist, the artifacts match the manifest's `release_assets`, every file matches `SHA256SUMS`, the SBOMs are attached and the attestations verify. The scheduled `maintenance` workflow repeats the metadata part every week.
 17. Run the physical smoke from the public artifacts again where the checklist above required physical qualification.
-18. Confirm the published documentation matches the tag. Documentation built from a tag is historical by design; the current ecosystem status lives in the TBCCL documentation (`docs/project/ecosystem.md`, from `release/ecosystem.json`).
+18. Confirm the published documentation matches the tag. Documentation built from a tag is historical by design; the current ecosystem status lives in the BoltCCL documentation (`docs/project/ecosystem.md`, from `release/ecosystem.json`).
 
 ## Release artifacts
 
-vllm-tbccl releases a pure-Python wheel and a source distribution. Every artifact is built by CI from the tagged commit, never from a maintainer's machine, and is accompanied by a SHA-256 checksum file and a software bill of materials.
+vllm-boltccl releases a pure-Python wheel and a source distribution. Every artifact is built by CI from the tagged commit, never from a maintainer's machine, and is accompanied by a SHA-256 checksum file and a software bill of materials.
 
 ## Software bill of materials
 
 - Format: SPDX 2.3 JSON for each artifact.
 - Tool: a CI step run on the tagged commit generates it (the Syft command line is the intended tool); the exact version is pinned in the workflow.
 - Attached to: the GitHub release next to the artifact it describes, and verified after publishing.
-- Scope: the contents of the artifact and its declared dependencies. For artifacts that statically link TBCCL, the SBOM lists the linked TBCCL version.
+- Scope: the contents of the artifact and its declared dependencies. For artifacts that statically link BoltCCL, the SBOM lists the linked BoltCCL version.
 
 ## Provenance
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build a publishable vllm-tbccl wheel against an installed TBCCL prefix.
+# Build a publishable vllm-boltccl wheel against an installed TBCCL prefix.
 #   TBCCL_ROOT=<prefix> tools/build_release_wheel.sh <out-dir>
 # Linux: run inside a manylinux_2_28 environment with the CUDA 13 toolkit headers and PyTorch 2.13 installed; the wheel is built, then repaired with auditwheel
 # (PyTorch's own libraries and the CUDA runtime that PyTorch brings are excluded, never bundled), and the result must be a genuine manylinux wheel.
@@ -11,7 +11,7 @@ OUT=${1:?output directory}
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 mkdir -p "$OUT"
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git -C "$HERE" log -1 --format=%ct)}  # whole-file reproducible wheels: zip entries carry the commit time
-RAW=$(mktemp -d "${TMPDIR:-/tmp}/vllm-tbccl-wheel.XXXXXX")
+RAW=$(mktemp -d "${TMPDIR:-/tmp}/vllm-boltccl-wheel.XXXXXX")
 trap 'rm -rf "$RAW"' EXIT
 if [ "$(uname -s)" = Darwin ]; then
     # setuptools would otherwise build universal2 (a python.org interpreter is universal2): the x86_64 slice cannot link the arm64-only libtbccl,

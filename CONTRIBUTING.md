@@ -1,10 +1,10 @@
-# Contributing to vllm-tbccl
+# Contributing to vllm-boltccl
 
 Thank you for contributing. This document describes how to set up, test and submit changes. Technical rules for the code base are in `AGENTS.md`.
 
 ## Development setup
 
-You need Python 3.12 or 3.13, vLLM 0.31.0 (and vllm-metal 0.31.0 with the shipped transport patch for CUDA+Metal) and an installed TBCCL package to build the native module against (`TBCCL_ROOT`), all in one environment with a single torch version. Use `uv`.
+You need Python 3.12 or 3.13, vLLM 0.31.0 (and vllm-metal 0.31.0 with the shipped transport patch for CUDA+Metal) and an installed BoltCCL package to build the native module against (`TBCCL_ROOT`), all in one environment with a single torch version. Use `uv`.
 
 ## Building and testing
 
@@ -55,7 +55,7 @@ User-visible changes update the relevant documentation (`README.md` and `docs/`)
 
 - **Supported combinations:** vLLM versions are listed in `README.md` and enforced by `SUPPORTED_VLLM` in `vllm_tbccl/platform.py`. Adding one needs validation evidence.
 - **No in-place patches** to vLLM or vllm-metal; the vllm-metal change is a patch file under `vllm_tbccl/patches/`.
-- **Dependencies:** requires only `torch` and `vllm`; the TBCCL runtime is bundled (statically linked). Never add torch-tbccl or another adapter as a dependency (`tests/test_independence.py`).
+- **Dependencies:** requires only `torch` and `vllm`; the BoltCCL runtime is bundled (statically linked). Never add torch-boltccl or another adapter as a dependency (`tests/test_independence.py`).
 
 ## AI-assisted contributions
 
@@ -70,7 +70,7 @@ and use `AI-Validated-By: <tool>` only when the tool itself ran and recorded the
 
 ## License of contributions
 
-vllm-tbccl is licensed under the Apache License, Version 2.0. By submitting a contribution you agree that it is licensed under the same terms (Apache-2.0, section 5), and you confirm that you have the right to submit it. Do not submit code you did not write unless its license is compatible with Apache-2.0 and you say where it came from.
+vllm-boltccl is licensed under the Apache License, Version 2.0. By submitting a contribution you agree that it is licensed under the same terms (Apache-2.0, section 5), and you confirm that you have the right to submit it. Do not submit code you did not write unless its license is compatible with Apache-2.0 and you say where it came from.
 
 ## Reporting problems
 

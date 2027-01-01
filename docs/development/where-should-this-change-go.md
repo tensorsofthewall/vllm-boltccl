@@ -1,16 +1,16 @@
 # Where should this change go?
 
-The TBCCL ecosystem is four repositories with strict layering. Putting a change in the right place keeps the architecture clean. **If the missing thing is generic (every adapter would want it), it belongs in tbccl. If it mentions a framework, it belongs in that framework's adapter.**
+The BoltCCL ecosystem is four repositories with strict layering. Putting a change in the right place keeps the architecture clean. **If the missing thing is generic (every adapter would want it), it belongs in tbccl. If it mentions a framework, it belongs in that framework's adapter.**
 
 | The change is about... | It belongs in |
 |---|---|
 | transport, collectives, algorithms, bootstrap, the wire protocol, the C ABI, CUDA staging, Metal-shared handling, work and failure semantics, `tbccl-info`, release archives | **tbccl** |
-| PyTorch `ProcessGroup` / `Work` behavior, c10d backend registration, dtype and `ReduceOp` mapping, the MPS dispatch registration, DDP behavior, the torch-tbccl wheel | **torch-tbccl** |
-| the vLLM platform plugin, the device communicator, worker subclasses, the bundled c10d backend, the vllm-metal transport seam and its patch, the vllm-tbccl wheel | **vllm-tbccl** |
-| the exo `MlxTbccl` instance type, the MLX/DLPack bridge, `TbcclPipelineComm`, typed errors, the exo-tbccl wheel | **exo-tbccl** |
-| exo discovery, topology, placement, the `PipelineComm` seam, the runner byte exchange | the exo integration (the exo fork / upstream exo), not exo-tbccl |
+| PyTorch `ProcessGroup` / `Work` behavior, c10d backend registration, dtype and `ReduceOp` mapping, the MPS dispatch registration, DDP behavior, the torch-boltccl wheel | **torch-boltccl** |
+| the vLLM platform plugin, the device communicator, worker subclasses, the bundled c10d backend, the vllm-metal transport seam and its patch, the vllm-boltccl wheel | **vllm-boltccl** |
+| the exo `MlxTbccl` instance type, the MLX/DLPack bridge, `TbcclPipelineComm`, typed errors, the exo-boltccl wheel | **exo-boltccl** |
+| exo discovery, topology, placement, the `PipelineComm` seam, the runner byte exchange | the exo integration (the exo fork / upstream exo), not exo-boltccl |
 | vLLM scheduling, the multi-node executor, worker-death detection | upstream **vLLM** |
-| the vllm-metal model runner | upstream **vllm-metal** (vllm-tbccl carries one generic patch for the pipeline-transport seam) |
+| the vllm-metal model runner | upstream **vllm-metal** (vllm-boltccl carries one generic patch for the pipeline-transport seam) |
 | `torch.distributed` internals, the MPS backend, Metal assertions | upstream **PyTorch** |
 | MLX array behavior and device backends | upstream **MLX** |
 
@@ -31,20 +31,20 @@ Adapters must not require other adapters.
 | Request | Where | Why |
 |---|---|---|
 | "all_reduce is slow for 8 MiB tensors" | **tbccl** | algorithm selection and chunking are runtime behavior |
-| "vLLM hangs when the headless worker dies" | upstream **vLLM** | the multi-node executor has no liveness check; there is no TBCCL frame in the stuck stacks |
+| "vLLM hangs when the headless worker dies" | upstream **vLLM** | the multi-node executor has no liveness check; there is no BoltCCL frame in the stuck stacks |
 | "support another model architecture on the Metal node" | this adapter (a boundary codec) | codecs are per architecture and live here |
 | "vllm-metal needs another hook" | upstream **vllm-metal**, with a generic seam if the change is about the pipeline transport | this adapter carries one generic patch, not model-runner changes |
 | "the platform plugin should pick the Mac backend automatically" | this adapter | backend selection is plugin behavior (`VLLM_TBCCL_BACKEND`) |
-| "call torch-tbccl's process group from here" | not allowed | adapters must not require each other (`tests/test_independence.py`) |
+| "call torch-boltccl's process group from here" | not allowed | adapters must not require each other (`tests/test_independence.py`) |
 | "patch vLLM in place" | not here | the adapter attaches through public extension points only |
 
 ## What does not belong in the core runtime
 
 A vLLM, vllm-metal, model, layer or placement concept; scheduling; worker lifecycle; and anything about boundary codecs. Generic behavior that every adapter would want does go to tbccl.
 
-## How this adapter depends on TBCCL without depending on other adapters
+## How this adapter depends on BoltCCL without depending on other adapters
 
-The wheel bundles its own native `tbccl` c10d backend, statically linked to TBCCL's C ABI. It does not use or require torch-tbccl (`VLLM_TBCCL_PROCESS_GROUP=torch-tbccl` is an optional compatibility mode for an environment that already has it) and installing it installs no other adapter. The shared contract is the C ABI version and the wire protocol version; a peer with a different wire protocol version is rejected at connect time ([versioning](https://tbccl.tensorsofthewall.com/en/latest/reference/versioning.html)).
+The wheel bundles its own native `tbccl` c10d backend, statically linked to BoltCCL's C ABI. It does not use or require torch-boltccl (`VLLM_TBCCL_PROCESS_GROUP=torch-tbccl` is an optional compatibility mode for an environment that already has it) and installing it installs no other adapter. The shared contract is the C ABI version and the wire protocol version; a peer with a different wire protocol version is rejected at connect time ([versioning](https://boltccl.tensorsofthewall.com/en/latest/reference/versioning.html)).
 
 ## Documentation
 

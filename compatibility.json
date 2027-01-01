@@ -1,18 +1,19 @@
 {
   "schema_version": 1,
-  "project": "vllm-tbccl",
+  "project": "vllm-boltccl",
   "release_assets": [
-    "vllm_tbccl-{version}.tar.gz",
-    "vllm_tbccl-{version}-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
-    "vllm_tbccl-{version}-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
-    "vllm_tbccl-{version}-cp312-cp312-macosx_14_0_arm64.whl",
-    "vllm_tbccl-{version}-cp313-cp313-macosx_14_0_arm64.whl"
+    "vllm_boltccl-{version}.tar.gz",
+    "vllm_boltccl-{version}-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+    "vllm_boltccl-{version}-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+    "vllm_boltccl-{version}-cp312-cp312-macosx_14_0_arm64.whl",
+    "vllm_boltccl-{version}-cp313-cp313-macosx_14_0_arm64.whl"
   ],
   "package": {
-    "development_version": "0.3.1",
+    "development_version": "0.4.0",
     "release_candidate": false,
-    "target_release": "0.3.1",
-    "released": true
+    "target_release": "0.4.0",
+    "released": false,
+    "note": "0.4.0 renames the distribution vllm-tbccl to vllm-boltccl (BoltCCL was formerly TBCCL; the import package vllm_tbccl, the backend name and every configuration interface are unchanged), bundles BoltCCL 0.8.0 built WITHOUT the native Verbs transport (vLLM stays on TCP in this release: no native code is linked and TBCCL_TRANSPORT=native fails closed), and carries the unpublished development changes since 0.3.1 (opt-in lifecycle shutdown hooks, peer-loss handling, gather refusal, static-link fix)."
   },
   "python": {
     "requires": ">=3.12,<3.14",
@@ -54,7 +55,8 @@
       ],
       "wire_protocol": [
         4
-      ]
+      ],
+      "minimum_package": "0.8.0"
     },
     "torch": ">=2.13,<2.14"
   },
@@ -97,5 +99,17 @@
         "vllm-metal fork tensorsofthewall/vllm-metal at tag v0.31.0-tbccl1 (fa4f934586bc27ac974a54183237594d1dc28fc5; upstream v0.31.0 plus the transport seam)"
       ]
     }
-  ]
+  ],
+  "distribution": {
+    "name": "vllm-boltccl",
+    "replaces": [
+      "vllm-tbccl"
+    ],
+    "import_name": "vllm_tbccl"
+  },
+  "transport": {
+    "policy": "tcp",
+    "native_core": false,
+    "note": "Wheels link a BoltCCL built without the native Verbs transport. The native multi-communicator hub and native vLLM pipelines are not qualified for release and are not enabled."
+  }
 }

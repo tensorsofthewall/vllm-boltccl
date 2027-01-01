@@ -19,15 +19,42 @@ namespace vllm_tbccl
 std::map<std::string, std::pair<uint64_t, uint64_t>> op_stats();
 void reset_op_stats();
 
+// Live groups of this process, by a number that is never reused: lets the Python side destroy every communicator in a chosen order and time, exactly once each
+// (vllm_tbccl.lifecycle), without holding a Python reference to a group that torch.distributed owns.
+struct LiveGroup
+{
+    std::uint64_t id;
+    int rank;
+    int world_size;
+};
+struct ShutdownResult
+{
+    bool found = false, ok = false;
+    double ms = 0;
+    std::string error;
+};
+class ProcessGroupTBCCL;
+void register_group(const c10::intrusive_ptr<ProcessGroupTBCCL> &group);
+void unregister_group(std::uint64_t id);
+std::vector<LiveGroup> live_groups();
+ShutdownResult shutdown_group(std::uint64_t id);
+
 class ProcessGroupTBCCL : public c10d::Backend
 {
 public:
     ProcessGroupTBCCL(const c10::intrusive_ptr<c10d::Store> &store, int rank, int world_size, std::chrono::milliseconds timeout);
     ~ProcessGroupTBCCL() override;
+    // The registry (live_groups) holds weak references, and a weak reference delays the destructor (and so the release of the members, the store among them) past the end of the
+    // last strong reference. So when the last owner lets go the communicator is destroyed and the registry entry dropped here, exactly as before the registry existed.
+    void release_resources() override;
 
     const std::string getBackendName() const override { return "tbccl"; }
     void setTimeout(std::chrono::milliseconds timeout) override { timeout_ = timeout; }
     void shutdown() override;
+    // True while the communicator exists (not yet shut down or aborted away); a one-rank group never has one.
+    bool live() const;
+    void set_registry_id(std::uint64_t id) { registry_id_ = id; }
+    std::uint64_t registry_id() const { return registry_id_; }
     // Communicator-wide and destructive: outstanding Works fail and later operations throw.
     void abort() override;
 
@@ -46,6 +73,11 @@ public:
 private:
     void reap();
     void require_peers(const char *op) const;
+    // A collective this rank refuses on its own arguments (a tensor that cannot be mapped, a root out of range) never reaches libtbccl, so the peers would
+    // pair their copy of it with this rank's next operation. Aborting the group makes the refusal terminal on every rank, as libtbccl does for a rejected
+    // collective. Refusals every rank makes alike (an operation the backend does not implement, a one-rank group) are not rank-local and do not abort.
+    // Never throws; the caller rethrows the original error.
+    void reject_collective(const char *op, const char *why) noexcept;
     std::shared_ptr<WorkState> new_state(const char *name, std::vector<at::Tensor> tensors) const;
     c10::intrusive_ptr<c10d::Work> trivially_done(std::shared_ptr<WorkState> state, c10d::OpType op);
     c10::intrusive_ptr<c10d::Work> submit(std::shared_ptr<WorkState> state, c10d::OpType op);
@@ -57,6 +89,7 @@ private:
     mutable std::mutex mutex_;
     tbcclComm_t comm_ = nullptr;
     bool shut_down_ = false;
+    std::uint64_t registry_id_ = 0;
     std::unique_ptr<CompletionWorker> completion_;
 };
 

@@ -10,7 +10,7 @@ The hosted documentation is built by Read the Docs from the configuration in `.r
 
 ## Release-specific and current information
 
-Documentation built from a tag is historical by design: it records what that release supports, what was validated for it, its dependencies and its limitations, and it never changes. Anything it says about the other projects was true when it was built and is not updated when they release later. The current state of the whole family (versions, tags, framework pins) is on the [ecosystem page](../project/ecosystem.md) of the `latest` TBCCL documentation, built from `release/ecosystem.json`; use it, not a versioned page, to answer "what is current".
+Documentation built from a tag is historical by design: it records what that release supports, what was validated for it, its dependencies and its limitations, and it never changes. Anything it says about the other projects was true when it was built and is not updated when they release later. The current state of the whole family (versions, tags, framework pins) is on the [ecosystem page](../project/ecosystem.md) of the `latest` BoltCCL documentation, built from `release/ecosystem.json`; use it, not a versioned page, to answer "what is current".
 
 
 ## Documentation version policy
@@ -22,7 +22,7 @@ Five kinds of information are kept apart, and each has one place where it is all
 | Current development documentation | `latest`, built from `main` | Yes. It may describe unreleased behavior and says so in its banner. |
 | Stable documentation | `stable`, built from the newest final release tag | No. It is the tag's documentation, frozen. |
 | Historical documentation | numbered versions, built from earlier tags | No. |
-| The live ecosystem compatibility manifest | `release/ecosystem.json` and the [ecosystem page](https://tbccl.tensorsofthewall.com/en/latest/project/ecosystem.html) on the `latest` TBCCL documentation | Yes, on `main` only. This is the one place that says what is current for the whole family. A manifest inside a tag is a historical snapshot. |
+| The live ecosystem compatibility manifest | `release/ecosystem.json` and the [ecosystem page](https://boltccl.tensorsofthewall.com/en/latest/project/ecosystem.html) on the `latest` BoltCCL documentation | Yes, on `main` only. This is the one place that says what is current for the whole family. A manifest inside a tag is a historical snapshot. |
 | Historical benchmark results | the benchmark and validation pages | Never rewritten. A result keeps the exact versions that were measured, even when newer packages exist. |
 
 Rules that follow from this:

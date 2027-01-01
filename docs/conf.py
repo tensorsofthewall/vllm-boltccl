@@ -1,4 +1,4 @@
-"""Sphinx configuration for vllm-tbccl. Build with `make docs` from the repository root."""
+"""Sphinx configuration for vllm-boltccl. Build with `make docs` from the repository root."""
 import re
 import subprocess
 from pathlib import Path
@@ -6,9 +6,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 
-project = "vllm-tbccl"
-author = "vllm-tbccl contributors"
-copyright = "vllm-tbccl contributors"
+project = "vllm-boltccl"
+author = "vllm-boltccl contributors"
+copyright = "vllm-boltccl contributors"
 
 _m = re.search(r'^version\s*=\s*"([^"]+)"', (ROOT / "pyproject.toml").read_text(), re.M)
 release = _m.group(1) if _m else "unknown"
@@ -24,7 +24,7 @@ myst_enable_extensions = ["colon_fence", "deflist"]
 myst_heading_anchors = 3
 
 html_theme = "furo"
-html_title = f"vllm-tbccl {release}"
+html_title = f"vllm-boltccl {release}"
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
 html_favicon = "_static/brand/favicon.svg"
@@ -119,10 +119,10 @@ if not _released_build:
 # Cross-project references are opt-in: the build never needs the network unless DOCS_INTERSPHINX=1. A local inventory can be given with
 # DOCS_INVENTORY_<PROJECT> (for example DOCS_INVENTORY_TORCH_TBCCL=/path/to/objects.inv).
 _SITES = {
-    "tbccl": "https://tbccl.tensorsofthewall.com/en/latest/",
-    "torch-tbccl": "https://torch-tbccl.tensorsofthewall.com/en/latest/",
-    "vllm-tbccl": "https://vllm-tbccl.tensorsofthewall.com/en/latest/",
-    "exo-tbccl": "https://exo-tbccl.tensorsofthewall.com/en/latest/",
+    "tbccl": "https://boltccl.tensorsofthewall.com/en/latest/",
+    "torch-boltccl": "https://torch-boltccl.tensorsofthewall.com/en/latest/",
+    "vllm-boltccl": "https://vllm-boltccl.tensorsofthewall.com/en/latest/",
+    "exo-boltccl": "https://exo-boltccl.tensorsofthewall.com/en/latest/",
 }
 if os.environ.get("DOCS_INTERSPHINX") == "1":
     extensions.append("sphinx.ext.intersphinx")
@@ -130,5 +130,5 @@ if os.environ.get("DOCS_INTERSPHINX") == "1":
     intersphinx_mapping = {
         _name: (_url, os.environ.get("DOCS_INVENTORY_" + _name.upper().replace("-", "_")))
         for _name, _url in _SITES.items()
-        if _name != "vllm-tbccl"
+        if _name != "vllm-boltccl"
     }

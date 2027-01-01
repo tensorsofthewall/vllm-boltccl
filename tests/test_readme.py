@@ -80,7 +80,7 @@ class ReadmeIntegrity(unittest.TestCase):
         self.expect(lambda t: re.sub(r"(releases/download/v)" + re.escape(v), r"\g<1>" + stale, t), "names v" + re.escape(stale))
 
     def test_an_unknown_asset_name_is_caught(self):
-        pat = r"\b((?:tbccl|torch_tbccl|vllm_tbccl|exo_tbccl)-\d+\.\d+\.\d+(?:rc\d+)?)-[\w.-]+\.(?:whl|tar\.gz)"
+        pat = r"\b((?:tbccl|boltccl|torch_boltccl|vllm_boltccl|exo_boltccl|torch_tbccl|vllm_tbccl|exo_tbccl)-\d+\.\d+\.\d+(?:rc\d+)?)-[\w.-]+\.(?:whl|tar\.gz)"
         m = re.search(pat, README)
         self.assertTrue(m, "the README names no release asset")
         self.expect(lambda t: t.replace(m.group(0), m.group(1) + "-plan9-surprise.whl", 1), "release_assets")
@@ -106,7 +106,7 @@ class ReadmeIntegrity(unittest.TestCase):
 
     def test_unknown_site_and_markdown_sources_are_caught(self):
         self.expect(lambda t: t + "\nhttps://other-tbccl.tensorsofthewall.com/en/latest/x.html\n", "unknown documentation site")
-        self.expect(lambda t: t + "\nhttps://tbccl.tensorsofthewall.com/en/latest/x.md\n", "Markdown source")
+        self.expect(lambda t: t + "\nhttps://boltccl.tensorsofthewall.com/en/latest/x.md\n", "Markdown source")
 
     def test_protocol_values_must_match_the_manifest(self):
         compat = json.loads(json.dumps(COMPAT))

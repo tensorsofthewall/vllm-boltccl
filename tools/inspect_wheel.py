@@ -1,4 +1,4 @@
-"""Inspect a built vllm-tbccl wheel or sdist WITHOUT importing it: required members, metadata, the compiled extension's dynamic dependencies and runtime search path.
+"""Inspect a built vllm-boltccl wheel or sdist WITHOUT importing it: required members, metadata, the compiled extension's dynamic dependencies and runtime search path.
 
     python tools/inspect_wheel.py dist/vllm_tbccl-*.whl|dist/vllm_tbccl-*.tar.gz [--json OUT] [--allow-local-platform]
 
@@ -6,7 +6,7 @@ Fails (exit 1) on: a missing module / compiled extension / metadata / licence, a
 macOS: macosx_*_arm64) or does not match the running platform, a version that disagrees with vllm_tbccl/_version.py, development files or build-machine paths in any member,
 an extension that references the build
 directory (absolute RUNPATH/RPATH entries outside system library directories, or an absolute install name), or metadata that does not pin the torch series.
-It also fails on a run-time dependency on libtbccl, on the TBCCL C ABI missing from the extension (it is statically linked), on any dependency on torch-tbccl or exo-tbccl
+It also fails on a run-time dependency on libtbccl, on the TBCCL C ABI missing from the extension (it is statically linked), on any dependency on torch-boltccl or exo-boltccl
 (metadata or binary), and on a missing Metal-pairing patch. The sdist is checked for the sources of the native module and the patches.
 What the wheel needs at run time is printed: the shared libraries the extension asks the loader for, and where it may look for them.
 """
@@ -22,7 +22,7 @@ import zipfile
 
 PATCH = "vllm_tbccl/patches/vllm-metal-0001-pluggable-pp-transport.patch"
 REQUIRED = ["vllm_tbccl/__init__.py", "vllm_tbccl/_backend.py", "vllm_tbccl/patches/__init__.py", "vllm_tbccl/patches/__main__.py", "vllm_tbccl/patches/0001-generic-heterogeneous-hooks.patch", PATCH]
-ADAPTERS = ("torch-tbccl", "torch_tbccl", "exo-tbccl", "exo_tbccl")
+ADAPTERS = ("torch-boltccl", "torch_tbccl", "exo-boltccl", "exo_tbccl")
 SYSTEM_DIRS = ("/usr/lib", "/usr/lib64", "/lib", "/lib64", "/usr/local/cuda", "/opt/cuda", "/usr/local/lib")
 
 
@@ -67,7 +67,7 @@ def inspect_sdist(path, problems, report):
             problems.append(f"missing {m}")
     pkg = t.extractfile(f"{top}/PKG-INFO").read().decode() if f"{top}/PKG-INFO" in names else ""
     for r in re.findall(r"^Requires-Dist: (.+)$", pkg, re.M):
-        if any(x in r.lower().replace("_", "-") for x in ("torch-tbccl", "exo-tbccl")):
+        if any(x in r.lower().replace("_", "-") for x in ("torch-boltccl", "exo-boltccl")):
             problems.append(f"the sdist requires another adapter: {r}")
     meta_ver = re.search(r"^Version: (.+)$", pkg, re.M)
     src = re.search(r'__version__ = "([^"]+)"', t.extractfile(f"{top}/vllm_tbccl/__init__.py").read().decode()) if f"{top}/vllm_tbccl/__init__.py" in names else None
@@ -121,7 +121,7 @@ def main():
         problems.append(f"metadata does not require vllm: {report['requires_dist']}")
     # standalone: no adapter is infrastructure for another
     for r in report["requires_dist"]:
-        if any(a in r.lower().replace("_", "-") for a in ("torch-tbccl", "exo-tbccl")):
+        if any(a in r.lower().replace("_", "-") for a in ("torch-boltccl", "exo-boltccl")):
             problems.append(f"the wheel requires another adapter: {r}")
     py_tag, abi_tag, plats = parse_tags(a.wheel)
     report["tag"] = [py_tag, abi_tag, plats]

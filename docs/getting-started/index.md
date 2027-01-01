@@ -9,5 +9,6 @@ orphan: true
 
 overview
 install
+migration
 quickstart
 ```

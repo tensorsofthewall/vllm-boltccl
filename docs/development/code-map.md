@@ -20,4 +20,4 @@ Where to start reading, by topic. It is a map to the directories and the first f
 | Compatibility facts | `compatibility.json`, `tools/check_compatibility_manifest.py`, `tools/check_framework_pin.py` | [Compatibility](../reference/compatibility.md) |
 ```
 
-The runtime itself (transport, algorithms, protocol, the C ABI) is not in this repository; its [code map](https://tbccl.tensorsofthewall.com/en/latest/development/code-map.html) lives in TBCCL. A change that needs one of those belongs there ([where should this change go?](where-should-this-change-go.md)).
+The runtime itself (transport, algorithms, protocol, the C ABI) is not in this repository; its [code map](https://boltccl.tensorsofthewall.com/en/latest/development/code-map.html) lives in BoltCCL. A change that needs one of those belongs there ([where should this change go?](where-should-this-change-go.md)).
