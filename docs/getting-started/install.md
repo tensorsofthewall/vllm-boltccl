@@ -52,7 +52,7 @@ The 0.4.0 wheels (`cp312` and `cp313`) and sdist are attached to the GitHub rele
 0.2.0rc1 (superseded) derived the CUDA and Metal row order from the scheduler output and could exchange activations between concurrent requests; use 0.2.0rc2 or later for that pairing (see the [changelog](https://github.com/tensorsofthewall/vllm-boltccl/blob/main/CHANGELOG.md)).
 ```
 
-Every command names its environment (`.venv/bin/python`), so nothing needs to be activated, and the environment that holds vLLM is also the one that must hold vllm-boltccl. Both go into the same environment on each node. The wheels of the primary (PyTorch 2.14) series on the release have the plain version, for example `vllm_boltccl-0.4.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl`; the commands below install the wheel for the validated PyTorch 2.13 series, whose version carries the local segment `+torch2.13` (written `%2B` in a URL); a wheel for another series is named `+torchX.Y` likewise, and the PyPI wheel (PyTorch 2.14) has the plain version. Replace `0.4.0`/`cp312` for another release or interpreter (the CUDA and CPU pairing also has `cp313` wheels).
+Every command names its environment (`.venv/bin/python`), so nothing needs to be activated, and the environment that holds vLLM is also the one that must hold vllm-boltccl. Both go into the same environment on each node. The wheels of the primary (PyTorch 2.14) series on the release have the plain version, for example `vllm_boltccl-0.4.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl`. The wheels for the validated PyTorch 2.13 series have the local version `0.4.0+torch2.13`, and GitHub normalizes the `+` of a release-asset name, so they are attached only inside ZIP archives with neutral names (`vllm-boltccl-0.4.0-torch2.13-linux-x86_64-wheels.zip`, `...-macos-arm64-wheels.zip`) that hold the wheels under their exact names. The commands below download the archive and `SHA256SUMS`, verify the checksum, unzip and install the wheel without dependencies (nothing in the environment is replaced). PyPI never carries these wheels. Replace `0.4.0`/`cp312` for another release or interpreter (the CUDA and CPU pairing also has `cp313` wheels).
 
 ### Linux CUDA node (both pairings)
 
@@ -60,7 +60,10 @@ Every command names its environment (`.venv/bin/python`), so nothing needs to be
 ```sh
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python "vllm==0.31.0" --torch-backend cu130
-uv pip install --python .venv/bin/python --no-deps https://github.com/tensorsofthewall/vllm-boltccl/releases/download/v0.4.0/vllm_boltccl-0.4.0%2Btorch2.13-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+curl -fsSLO https://github.com/tensorsofthewall/vllm-boltccl/releases/download/v0.4.0/vllm-boltccl-0.4.0-torch2.13-linux-x86_64-wheels.zip -O https://github.com/tensorsofthewall/vllm-boltccl/releases/download/v0.4.0/SHA256SUMS
+grep " vllm-boltccl-0.4.0-torch2.13-linux-x86_64-wheels.zip$" SHA256SUMS | sha256sum -c -
+unzip -o vllm-boltccl-0.4.0-torch2.13-linux-x86_64-wheels.zip -d wheels-torch2.13
+uv pip install --python .venv/bin/python --no-deps wheels-torch2.13/vllm_boltccl-0.4.0+torch2.13-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
 .venv/bin/python -m vllm_boltccl.info
 ```
 
@@ -72,7 +75,10 @@ uv pip install --python .venv/bin/python --no-deps https://github.com/tensorsoft
 ```sh
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python https://github.com/vllm-project/vllm/releases/download/v0.31.0/vllm-0.31.0%2Bcpu-cp312-cp312-macosx_11_0_arm64.whl
-uv pip install --python .venv/bin/python --no-deps https://github.com/tensorsofthewall/vllm-boltccl/releases/download/v0.4.0/vllm_boltccl-0.4.0%2Btorch2.13-cp312-cp312-macosx_14_0_arm64.whl
+curl -fsSLO https://github.com/tensorsofthewall/vllm-boltccl/releases/download/v0.4.0/vllm-boltccl-0.4.0-torch2.13-macos-arm64-wheels.zip -O https://github.com/tensorsofthewall/vllm-boltccl/releases/download/v0.4.0/SHA256SUMS
+grep " vllm-boltccl-0.4.0-torch2.13-macos-arm64-wheels.zip$" SHA256SUMS | shasum -a 256 -c -
+unzip -o vllm-boltccl-0.4.0-torch2.13-macos-arm64-wheels.zip -d wheels-torch2.13
+uv pip install --python .venv/bin/python --no-deps wheels-torch2.13/vllm_boltccl-0.4.0+torch2.13-cp312-cp312-macosx_14_0_arm64.whl
 .venv/bin/python -m vllm_boltccl.info
 ```
 
@@ -85,7 +91,10 @@ Install uv 0.13.4 or later first (`brew install uv`, or see the [uv documentatio
 ```sh
 git clone --branch v0.31.0-tbccl1 --depth 1 https://github.com/tensorsofthewall/vllm-metal.git
 (cd vllm-metal && ./install.sh)
-uv pip install --python vllm-metal/.venv-vllm-metal/bin/python --no-deps https://github.com/tensorsofthewall/vllm-boltccl/releases/download/v0.4.0/vllm_boltccl-0.4.0%2Btorch2.13-cp312-cp312-macosx_14_0_arm64.whl
+curl -fsSLO https://github.com/tensorsofthewall/vllm-boltccl/releases/download/v0.4.0/vllm-boltccl-0.4.0-torch2.13-macos-arm64-wheels.zip -O https://github.com/tensorsofthewall/vllm-boltccl/releases/download/v0.4.0/SHA256SUMS
+grep " vllm-boltccl-0.4.0-torch2.13-macos-arm64-wheels.zip$" SHA256SUMS | shasum -a 256 -c -
+unzip -o vllm-boltccl-0.4.0-torch2.13-macos-arm64-wheels.zip -d wheels-torch2.13
+uv pip install --python vllm-metal/.venv-vllm-metal/bin/python --no-deps wheels-torch2.13/vllm_boltccl-0.4.0+torch2.13-cp312-cp312-macosx_14_0_arm64.whl
 vllm-metal/.venv-vllm-metal/bin/python -m vllm_boltccl.info
 ```
 
@@ -111,13 +120,13 @@ macOS asks, the first time a new Python interpreter listens on the network, whet
 | | vLLM | PyTorch |
 |---|---|---|
 | Tested (run) | 0.31.0 | 2.13.0 |
-| Supported prebuilt binary | PyPI wheel for the PyTorch 2.14 series (the series vLLM 0.36.0 pins); GitHub-release wheels with the local version `+torch2.13` for the 2.13 series. A wheel refuses any other series before it is loaded. Not yet built or published | the same |
+| Supported prebuilt binary | PyPI wheel for the PyTorch 2.14 series (the series vLLM 0.36.0 pins); GitHub-release wheels with the local version `+torch2.13` for the 2.13 series, inside ZIP archives (download, verify, unzip, install). A wheel refuses any other series before it is loaded. Not yet built or published | the same |
 | Source-audited (read, not run) | 0.36.0 (CUDA-CUDA and CUDA-CPU; CUDA-Metal is currently incompatible with this integration on 0.36.0) | 2.14 |
 | Source-build / best effort | the declared best-effort range `>=0.31.0,<0.37.0`: versions in it that are neither validated nor audited (0.32 to 0.35) were not run and are not established by the endpoints; interfaces are checked when the platform starts | any series you build against (see below), untested beyond the above |
 | Currently incompatible | no vLLM version as such; CUDA-Metal pipelines on vLLM 0.36.0 (the Metal route is built on the V1 model runner, which vLLM 0.36 removed; refused at start-up) | a wheel against another series than it was built for |
 | Best effort | any other vLLM: used when the required interfaces are present, with one informative note (not a validation) | |
 
-The validated CUDA-Metal route is vLLM 0.31.0 with PyTorch 2.13 and the vllm-metal fork tag `v0.31.0-tbccl1`; its wheels are the `+torch2.13` ones used in the commands above. Versions are *validated* or *recommended*, not *required*: vllm-boltccl does not pin vLLM, and it never changes the vLLM or PyTorch that is installed. The details and the interface table are in [framework compatibility](../reference/framework-compatibility.md); the exact reference environments are in [reference environments](../reference/reference-environments.md).
+The validated CUDA-Metal route is vLLM 0.31.0 with PyTorch 2.13 and the vllm-metal fork tag `v0.31.0-tbccl1`; its wheels are the `+torch2.13` ones, taken out of the ZIP archive as in the commands above. Versions are *validated* or *recommended*, not *required*: vllm-boltccl does not pin vLLM, and it never changes the vLLM or PyTorch that is installed. The details and the interface table are in [framework compatibility](../reference/framework-compatibility.md); the exact reference environments are in [reference environments](../reference/reference-environments.md).
 
 ### Into an environment that already has vLLM
 

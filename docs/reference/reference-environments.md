@@ -6,7 +6,7 @@ Two environments are described exactly, so that a result can be reproduced. They
 |---|---|---|
 | vLLM | 0.31.0 | 0.36.0 |
 | PyTorch | 2.13.0 (the version vLLM 0.31.0 pins) | 2.14.0 (the version vLLM 0.36.0 pins) |
-| vllm-boltccl wheel | GitHub-release wheel `0.4.0+torch2.13` | the PyPI wheel (PyTorch 2.14 series) |
+| vllm-boltccl wheel | GitHub-release wheel `0.4.0+torch2.13` (from the release's ZIP archive) | the PyPI wheel (PyTorch 2.14 series) |
 | Constraints file | `constraints/vllm-0.31.0-torch-2.13.txt` | `constraints/vllm-0.36.0-torch-2.14.txt` |
 | vllm-metal (Mac, Metal stage) | fork tag `v0.31.0-tbccl1` (vllm-metal 0.31.0) | none: CUDA-Metal is currently incompatible with this integration on vLLM 0.36.0 |
 | Python | 3.12 (3.13 also used) | 3.12 or 3.13 |

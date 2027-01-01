@@ -28,14 +28,14 @@ All notable user-facing changes are recorded here. The format follows Keep a Cha
   the device-group pipeline transport (`VLLM_PP_TRANSPORT=nccl`) and refuses `copy_engine`. A failure of the plugin's setup is now raised when the platform is
   resolved instead of silently leaving vLLM on its own NCCL platform.
 - **PyTorch.** The compiled extension is bound to one torch minor series: the PyPI wheel targets PyTorch 2.14 (the series vLLM 0.36.0 pins), other series are
-  GitHub-release wheels with a local version (`0.4.0+torch2.13`) or a source build against the installed PyTorch, which declares exactly that series and never
+  GitHub-release wheels with a local version (`0.4.0+torch2.13`, shipped inside ZIP archives) or a source build against the installed PyTorch, which declares exactly that series and never
   replaces it. The extension refuses a different series before it is loaded.
 - `VLLM_BOLTCCL_PROCESS_GROUP=torch-boltccl` now verifies that the `"boltccl"` backend was registered by the real torch-boltccl package (a backend of another
   provider, or this package's own native module, is refused), selects TCP explicitly and refuses `native`.
 - The Metal transport finds vllm-metal's tensor bridge at either of its locations (`vllm_metal.pytorch_backend.tensor_bridge` up to 0.31.0, `vllm_metal.tensor_bridge` after).
 - A reference copy of the transport seam for vllm-metal `v0.36.0.post1` ships next to the `v0.31.0` one (development material for future work: no fork tag, not run on a Mac).
 - Release artifacts: besides the primary wheels (PyTorch 2.14, the ones prepared for PyPI) the release workflow builds the same wheels for PyTorch 2.13 with the local
-  version `+torch2.13`, attached to the GitHub release only (never uploaded to PyPI); the validated CUDA-Metal route uses those.
+  version `+torch2.13`, attached to the GitHub release only (never uploaded to PyPI) inside neutrally named ZIP archives, one per platform (GitHub normalizes the `+` of an asset name); the wheels keep their exact names inside. The validated CUDA-Metal route uses those: download the archive, verify it against `SHA256SUMS`, unzip, `pip install --no-deps` the wheel.
 
 - Packaging: the wheel metadata carries classifiers, project URLs and a long description whose links point at the
   release tag, so the wheels are ready for PyPI; PyPI publication itself is prepared but has not happened. A source build without BoltCCL now says that only the wheels are supported.

@@ -20,7 +20,7 @@ An untested version is not treated as incompatible. A missing required interface
 |---|---|---|
 | CUDA and CUDA (pipeline, TCP) | not run | source-audited, run pending |
 | CUDA and CPU | validated (with `VLLM_USE_V2_MODEL_RUNNER=0` on both hosts) | source-audited, run pending: the CPU runner changed, see the table |
-| CUDA and Metal (vllm-metal) | validated (vLLM 0.31.0, PyTorch 2.13, vllm-metal fork tag `v0.31.0-tbccl1`; the wheels are the `+torch2.13` ones) | **currently incompatible with this integration**: refused at start-up |
+| CUDA and Metal (vllm-metal) | validated (vLLM 0.31.0, PyTorch 2.13, vllm-metal fork tag `v0.31.0-tbccl1`; the wheels are the `+torch2.13` ones, shipped inside a ZIP archive per platform) | **currently incompatible with this integration**: refused at start-up |
 
 CUDA and Metal on vLLM 0.36.0 is currently incompatible with this integration (this is integration work that has not been done, not a limit of heterogeneous pipelines). vLLM 0.36.0 has only the V2 model runner (the V1 runner and `VLLM_USE_V2_MODEL_RUNNER` are gone). Every pipeline rank of the V2 runner creates a second device group (`make_sibling_device_group`, a collective over all ranks) and takes part in a per-step sampled-token broadcast. vllm-metal does neither: it relays sampled tokens through the scheduler and switches asynchronous scheduling off for pipelines. The Metal row-order protocol also hooks the V1 runner. The start-up refusal protects users from a pipeline that would hang or mis-order rows. The validated route stays vLLM 0.31.0, PyTorch 2.13 and the vllm-metal fork tag `v0.31.0-tbccl1`. Nothing is claimed about cross-version pipelines (for example vLLM 0.36.0 on Linux with another vllm-metal on the Mac).
 
@@ -69,7 +69,7 @@ The compiled extension links PyTorch's C++ interface, which is stable only insid
 | Series | Status |
 |---|---|
 | 2.14 | the PyPI wheel; vLLM 0.36.0 needs PyTorch 2.14.0 exactly. Built from the same source as the others; not yet built or run |
-| 2.13 | validated (2.13.0) with vLLM 0.31.0; served as a GitHub-release wheel with the local version `+torch2.13`, or by a source build |
+| 2.13 | validated (2.13.0) with vLLM 0.31.0; served as a GitHub-release wheel with the local version `+torch2.13` (inside a neutrally named ZIP archive per platform; unzip, then `pip install --no-deps`), or by a source build |
 | 2.16 and others | source build against the installed PyTorch: untested |
 
 See [installation](../getting-started/install.md) for the commands, including a build against the PyTorch you have without replacing it.
