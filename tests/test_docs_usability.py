@@ -278,6 +278,10 @@ class Contributors(unittest.TestCase):
         self.assertIn("code-map.md", t)
 
 
+# one hostname; the adapters are Read the Docs subprojects of the BoltCCL documentation
+SITE_HOST = {"boltccl": "boltccl.tensorsofthewall.com", "torch-boltccl": "boltccl.tensorsofthewall.com/projects/torch", "vllm-boltccl": "boltccl.tensorsofthewall.com/projects/vllm", "exo-boltccl": "boltccl.tensorsofthewall.com/projects/exo"}
+
+
 class CrossLinks(unittest.TestCase):
     def test_architecture_points_to_the_other_side_of_the_boundary(self):
         arch = read("concepts/architecture.md")
@@ -285,7 +289,7 @@ class CrossLinks(unittest.TestCase):
             self.assertIn("boltccl.tensorsofthewall.com/en/latest/concepts/architecture.html", arch)
         else:
             for a in ("torch-boltccl", "vllm-boltccl", "exo-boltccl"):
-                self.assertIn(f"{a}.tensorsofthewall.com/en/latest/concepts/architecture.html", arch)
+                self.assertIn(f"{SITE_HOST[a]}/en/latest/concepts/architecture.html", arch)
 
 
 if __name__ == "__main__":

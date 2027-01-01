@@ -15,9 +15,9 @@ vllm-boltccl is a vLLM platform plugin that lets one vLLM pipeline span machines
 <nav class="tb-eco" aria-label="BoltCCL ecosystem: the four documentation sites">
 <ul>
 <li class="tb-tbccl"><a href="https://boltccl.tensorsofthewall.com/en/latest/"><span class="tb-eco-name">boltccl</span><span class="tb-eco-role">native runtime</span></a></li>
-<li class="tb-torch"><a href="https://torch-boltccl.tensorsofthewall.com/en/latest/"><span class="tb-eco-name">torch-boltccl</span><span class="tb-eco-role">PyTorch backend</span></a></li>
+<li class="tb-torch"><a href="https://boltccl.tensorsofthewall.com/projects/torch/en/latest/"><span class="tb-eco-name">torch-boltccl</span><span class="tb-eco-role">PyTorch backend</span></a></li>
 <li class="tb-vllm" aria-current="page"><span><span class="tb-eco-name">vllm-boltccl</span><span class="tb-eco-role">vLLM integration</span><span class="tb-eco-here">This site</span></span></li>
-<li class="tb-exo"><a href="https://exo-boltccl.tensorsofthewall.com/en/latest/"><span class="tb-eco-name">exo-boltccl</span><span class="tb-eco-role">exo integration</span></a></li>
+<li class="tb-exo"><a href="https://boltccl.tensorsofthewall.com/projects/exo/en/latest/"><span class="tb-eco-name">exo-boltccl</span><span class="tb-eco-role">exo integration</span></a></li>
 </ul>
 </nav>
 

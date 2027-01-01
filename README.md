@@ -90,7 +90,7 @@ The [quickstart](docs/getting-started/quickstart.md) is a complete, validated tw
 
 ## Documentation
 
-Hosted documentation: https://vllm-boltccl.tensorsofthewall.com/ (`stable` is the latest final release, numbered versions are earlier releases, and `latest` is development documentation built from `main`). Build it locally with `make docs`. Start with [getting started](docs/getting-started/index.md), the [patch workflow](docs/guides/patches.md), [troubleshooting](docs/guides/troubleshooting.md) and [known limitations](docs/project/limitations.md).
+Hosted documentation: https://boltccl.tensorsofthewall.com/projects/vllm/ (`stable` is the latest final release, numbered versions are earlier releases, and `latest` is development documentation built from `main`). Build it locally with `make docs`. Start with [getting started](docs/getting-started/index.md), the [patch workflow](docs/guides/patches.md), [troubleshooting](docs/guides/troubleshooting.md) and [known limitations](docs/project/limitations.md).
 
 Questions, feedback and what to include in a report: [getting help](https://boltccl.tensorsofthewall.com/en/latest/project/getting-help.html). The projects collect [no telemetry](https://boltccl.tensorsofthewall.com/en/latest/project/privacy.html).
 

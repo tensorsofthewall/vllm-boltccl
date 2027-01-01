@@ -251,13 +251,13 @@ jobs:
           EPOCH=$(date -u -d "@$(git log -1 --format=%ct)" +%Y-%m-%dT%H:%M:%SZ)
           cp parts/sdist/*.tar.gz release/
           s=$(ls release/*.tar.gz)
-          python tools/release_metadata.py sbom "$s" --out "$s.spdx.json" --repo vllm-boltccl --commit "$GITHUB_SHA" --epoch "$EPOCH" --homepage https://vllm-boltccl.tensorsofthewall.com/
+          python tools/release_metadata.py sbom "$s" --out "$s.spdx.json" --repo vllm-boltccl --commit "$GITHUB_SHA" --epoch "$EPOCH" --homepage https://boltccl.tensorsofthewall.com/projects/vllm/
           python tools/release_metadata.py check-sbom "$s.spdx.json" "$s"
           for d in parts/wheel-*; do
             core=$(ls $d/inputs/tbccl-*.tar.gz)
             for w in $d/*.whl; do
               cp "$w" release/
-              python tools/release_metadata.py sbom "release/$(basename "$w")" --out "release/$(basename "$w").spdx.json" --repo vllm-boltccl --commit "$GITHUB_SHA" --epoch "$EPOCH" --homepage https://vllm-boltccl.tensorsofthewall.com/ --core-archive "$core"
+              python tools/release_metadata.py sbom "release/$(basename "$w")" --out "release/$(basename "$w").spdx.json" --repo vllm-boltccl --commit "$GITHUB_SHA" --epoch "$EPOCH" --homepage https://boltccl.tensorsofthewall.com/projects/vllm/ --core-archive "$core"
               python tools/release_metadata.py check-sbom "release/$(basename "$w").spdx.json" "release/$(basename "$w")"
             done
           done

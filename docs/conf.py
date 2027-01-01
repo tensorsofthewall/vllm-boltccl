@@ -120,9 +120,9 @@ if not _released_build:
 # DOCS_INVENTORY_<PROJECT> (for example DOCS_INVENTORY_TORCH_TBCCL=/path/to/objects.inv).
 _SITES = {
     "tbccl": "https://boltccl.tensorsofthewall.com/en/latest/",
-    "torch-boltccl": "https://torch-boltccl.tensorsofthewall.com/en/latest/",
-    "vllm-boltccl": "https://vllm-boltccl.tensorsofthewall.com/en/latest/",
-    "exo-boltccl": "https://exo-boltccl.tensorsofthewall.com/en/latest/",
+    "torch-boltccl": "https://boltccl.tensorsofthewall.com/projects/torch/en/latest/",
+    "vllm-boltccl": "https://boltccl.tensorsofthewall.com/projects/vllm/en/latest/",
+    "exo-boltccl": "https://boltccl.tensorsofthewall.com/projects/exo/en/latest/",
 }
 if os.environ.get("DOCS_INTERSPHINX") == "1":
     extensions.append("sphinx.ext.intersphinx")

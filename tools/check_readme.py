@@ -29,7 +29,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SITES = ("boltccl", "torch-boltccl", "vllm-boltccl", "exo-boltccl")
-OWN_URL = re.compile(r"https://(?:(?P<site>[a-z-]+)\.tensorsofthewall\.com/en/(?P<ver>latest|stable|v[\w.]+)/(?P<path>[^\s)\]>\"'`]*)|github\.com/tensorsofthewall/[^\s)\]>\"'`]+)")
+# One hostname, one Read the Docs subproject per adapter (and the driver): https://boltccl.tensorsofthewall.com/projects/<sub>/en/<version>/
+DOCS_HOST = "https://boltccl.tensorsofthewall.com/"
+SUBPROJECT = {"boltccl": "", "torch-boltccl": "projects/torch/", "vllm-boltccl": "projects/vllm/", "exo-boltccl": "projects/exo/", "thunderbolt-rdma": "projects/rdma/"}
+SITE_OF = {v: k for k, v in SUBPROJECT.items()}
+OWN_URL = re.compile(r"https://(?:(?P<host>[a-z-]+)\.tensorsofthewall\.com/(?P<sub>projects/[a-z]+/)?en/(?P<ver>latest|stable|v[\w.]+)/(?P<path>[^\s)\]>\"'`]*)|github\.com/tensorsofthewall/[^\s)\]>\"'`]+)")
 REQUIRED_TOKENS = {
     "boltccl": ["TBCCL::tbccl_c", "tbccl-info"],
     "torch-boltccl": ['"tbccl"', "torch_tbccl", "--no-deps"],
@@ -136,16 +140,17 @@ def problems(root=ROOT):
     for link in REQUIRED_LINKS[project]:
         if not re.search(rf"\]\({re.escape(link)}[#)]|`{re.escape(link)}`|\b{re.escape(link)}\b", text):
             out.append(f"the README does not link to {link}")
-    if f"https://{project}.tensorsofthewall.com/" not in text:
+    if DOCS_HOST + SUBPROJECT[project] not in text:
         out.append("the README does not link to the hosted documentation")
     if not re.search(r"(?m)^## Independence\s*$", text) or not re.search(r"(?m)^## License\s*$", text):
         out.append("the README lacks its License or Independence section")
 
     # own URLs: right host, no stray version, no .md pages
     for m_ in OWN_URL.finditer(text):
-        if m_.group("site") and m_.group("site") not in SITES:
+        site = m_.group("host") and (SITE_OF.get(m_.group("sub") or "") if m_.group("host") == "boltccl" else None)
+        if m_.group("host") and site is None:
             out.append(f"{m_.group(0)} names an unknown documentation site")
-        if m_.group("site") and m_.group("path") and m_.group("path").endswith(".md"):
+        if m_.group("host") and m_.group("path") and m_.group("path").endswith(".md"):
             out.append(f"{m_.group(0)} points at a Markdown source, not a built page")
 
     for m_ in INTERNAL.finditer(text):

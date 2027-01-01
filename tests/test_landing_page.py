@@ -13,7 +13,8 @@ CSS = (DOCS / "_static" / "custom.css").read_text()
 CONF = (DOCS / "conf.py").read_text()
 SITE = re.search(r'^project = "([^"]+)"', CONF, re.M).group(1).lower()
 SITES = ["boltccl", "torch-boltccl", "vllm-boltccl", "exo-boltccl"]
-DOCS_URL = "https://{}.tensorsofthewall.com/en/latest/"
+DOCS_URL = "https://boltccl.tensorsofthewall.com/{}en/latest/"
+SUB = {"boltccl": "", "torch-boltccl": "projects/torch/", "vllm-boltccl": "projects/vllm/", "exo-boltccl": "projects/exo/"}
 GITHUB = "https://github.com/tensorsofthewall/{}"
 
 
@@ -82,7 +83,7 @@ class EcosystemNavigation(unittest.TestCase):
                 self.assertTrue(item.group(1), "the current site is not marked")
                 self.assertNotIn("<a ", item.group(0))
             else:
-                self.assertIn(f'href="{DOCS_URL.format(site)}"', item.group(0))
+                self.assertIn(f'href="{DOCS_URL.format(SUB[site])}"', item.group(0))
 
     def test_has_an_accessible_name(self):
         self.assertRegex(nav_block(), r'<nav class="tb-eco" aria-label="[^"]{10,}"')
@@ -93,7 +94,7 @@ class EcosystemNavigation(unittest.TestCase):
         for site in SITES:
             self.assertIn(GITHUB.format(site), INDEX)
             if site != "boltccl":
-                self.assertIn(DOCS_URL.format(site), INDEX)
+                self.assertIn(DOCS_URL.format(SUB[site]), INDEX)
 
 
 class Claims(unittest.TestCase):

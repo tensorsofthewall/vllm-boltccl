@@ -15,9 +15,9 @@ BoltCCL is a family of four projects that let machines with different operating 
 | Project | What it is | Use it when | Documentation | Source |
 |---|---|---|---|---|
 | tbccl | the runtime (libtbccl): C++17 library, stable C ABI v1, TCP transport, point-to-point and collectives, CUDA and Metal-shared memory providers | you program against BoltCCL from C or C++ | [docs](https://boltccl.tensorsofthewall.com/en/latest/) | [GitHub](https://github.com/tensorsofthewall/boltccl) |
-| torch-boltccl | a PyTorch `torch.distributed` backend named `"tbccl"` | you run PyTorch collectives, point-to-point or DDP across machines | [docs](https://torch-boltccl.tensorsofthewall.com/en/latest/) | [GitHub](https://github.com/tensorsofthewall/torch-boltccl) |
-| vllm-boltccl (this project) | a vLLM platform plugin with its own bundled backend | you serve a vLLM model as a pipeline across a CUDA node and a Mac (or CPU node) | [docs](https://vllm-boltccl.tensorsofthewall.com/en/latest/) | [GitHub](https://github.com/tensorsofthewall/vllm-boltccl) |
-| exo-boltccl | an exo pipeline data plane for MLX activations | you run exo pipeline-parallel generation across a Mac and a Linux CUDA host | [docs](https://exo-boltccl.tensorsofthewall.com/en/latest/) | [GitHub](https://github.com/tensorsofthewall/exo-boltccl) |
+| torch-boltccl | a PyTorch `torch.distributed` backend named `"tbccl"` | you run PyTorch collectives, point-to-point or DDP across machines | [docs](https://boltccl.tensorsofthewall.com/projects/torch/en/latest/) | [GitHub](https://github.com/tensorsofthewall/torch-boltccl) |
+| vllm-boltccl (this project) | a vLLM platform plugin with its own bundled backend | you serve a vLLM model as a pipeline across a CUDA node and a Mac (or CPU node) | [docs](https://boltccl.tensorsofthewall.com/projects/vllm/en/latest/) | [GitHub](https://github.com/tensorsofthewall/vllm-boltccl) |
+| exo-boltccl | an exo pipeline data plane for MLX activations | you run exo pipeline-parallel generation across a Mac and a Linux CUDA host | [docs](https://boltccl.tensorsofthewall.com/projects/exo/en/latest/) | [GitHub](https://github.com/tensorsofthewall/exo-boltccl) |
 
 ## How the pieces fit
 
