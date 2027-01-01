@@ -20,10 +20,11 @@ All notable user-facing changes are recorded here. The format follows Keep a Cha
   `VLLM_BOLTCCL_ALLOW_NATIVE_CORE=1`. `python -m vllm_boltccl.info` reports `core` (`tcp`).
 
 - **Framework compatibility.** vLLM is no longer a hard dependency: `vllm==0.31.0` is gone from the requirements and an `engine` extra (`vllm>=0.31,<0.37`, Linux)
-  is the fresh-environment path; an existing environment keeps its vLLM and PyTorch. vLLM versions are classified (validated: 0.31.0; source-audited, not run:
-  0.36.0; best effort elsewhere) and the unconditional "validated with" warning is replaced by capability detection of the interfaces the package needs: one
-  informative note for an unvalidated version, and an error naming the missing interface and the vLLM version when a required one is absent. CUDA with Metal is
-  refused on vLLM 0.36.0 (no V1 model runner; see [framework compatibility](docs/reference/framework-compatibility.md)). On vLLM 0.36 and later the plugin selects
+  is the fresh-environment path (its upper bound only keeps a resolver from choosing a version above the newest audited one; it is not validation); an existing
+  environment keeps its vLLM and PyTorch. vLLM versions are classified (validated, that is run: 0.31.0; source-audited, that is read but not run: 0.36.0; everything
+  else best effort, including 0.32 to 0.35, which were neither run nor audited) and the unconditional "validated with" warning is replaced by capability detection of the interfaces the package needs: one
+  informative note for an unvalidated version, and an error naming the missing interface and the vLLM version when a required one is absent. CUDA-Metal pipelines are
+  currently incompatible with this integration on vLLM 0.36.0 and are refused at start-up (the newer model runner needs integration work; see [framework compatibility](docs/reference/framework-compatibility.md)). On vLLM 0.36 and later the plugin selects
   the device-group pipeline transport (`VLLM_PP_TRANSPORT=nccl`) and refuses `copy_engine`. A failure of the plugin's setup is now raised when the platform is
   resolved instead of silently leaving vLLM on its own NCCL platform.
 - **PyTorch.** The compiled extension is bound to one torch minor series: the PyPI wheel targets PyTorch 2.14 (the series vLLM 0.36.0 pins), other series are
@@ -32,7 +33,9 @@ All notable user-facing changes are recorded here. The format follows Keep a Cha
 - `VLLM_BOLTCCL_PROCESS_GROUP=torch-boltccl` now verifies that the `"boltccl"` backend was registered by the real torch-boltccl package (a backend of another
   provider, or this package's own native module, is refused), selects TCP explicitly and refuses `native`.
 - The Metal transport finds vllm-metal's tensor bridge at either of its locations (`vllm_metal.pytorch_backend.tensor_bridge` up to 0.31.0, `vllm_metal.tensor_bridge` after).
-- A reference copy of the transport seam for vllm-metal `v0.36.0.post1` ships next to the `v0.31.0` one (local, unpublished, not run on a Mac).
+- A reference copy of the transport seam for vllm-metal `v0.36.0.post1` ships next to the `v0.31.0` one (development material for future work: no fork tag, not run on a Mac).
+- Release artifacts: besides the primary wheels (PyTorch 2.14, the ones prepared for PyPI) the release workflow builds the same wheels for PyTorch 2.13 with the local
+  version `+torch2.13`, attached to the GitHub release only (never uploaded to PyPI); the validated CUDA-Metal route uses those.
 
 - Packaging: the wheel metadata carries classifiers, project URLs and a long description whose links point at the
   release tag, so the wheels are ready for PyPI; PyPI publication itself is prepared but has not happened. A source build without BoltCCL now says that only the wheels are supported.
