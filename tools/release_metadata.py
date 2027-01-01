@@ -99,6 +99,10 @@ def cmd_sbom(args):
         "copyrightText": "NOASSERTION", "homepage": args.homepage or "NOASSERTION", "primaryPackagePurpose": "ARCHIVE" if kind not in ("wheel",) else "LIBRARY",
         "sourceInfo": f"{kind} {base} built from {args.repo}@{args.commit}", "comment": f"artifact file name: {base}",
     }
+    if kind in ("wheel", "sdist"):
+        main["externalRefs"] = [{"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": f"pkg:pypi/{name.lower().replace('_', '-')}@{version}"}]
+    pkgs.append(main)
+    rels.append({"spdxElementId": "SPDXRef-DOCUMENT", "relationshipType": "DESCRIBES", "relatedSpdxElement": "SPDXRef-Package-main"})
     if kind == "wheel-archive":
         for wn, wd in sorted(info["wheels"].items()):
             wp = {"SPDXID": spdx_id("Package-wheel-" + wn), "name": wn, "versionInfo": version, "supplier": "NOASSERTION", "downloadLocation": "NOASSERTION", "filesAnalyzed": False,
@@ -111,26 +115,29 @@ def cmd_sbom(args):
     pkgs.append(main)
     rels.append({"spdxElementId": "SPDXRef-DOCUMENT", "relationshipType": "DESCRIBES", "relatedSpdxElement": "SPDXRef-Package-main"})
     licenses = []
-    core = None
-    if args.core_archive:
-        ckind, cname, cver, clic, _, cinfo = read_metadata(args.core_archive)
-        core = {"SPDXID": "SPDXRef-Package-boltccl-core", "name": "boltccl", "versionInfo": cver, "supplier": "NOASSERTION", "filesAnalyzed": False, "downloadLocation": "NOASSERTION",
+    licenses = []
+    cores = args.core_archive or []
+    for i, core_path in enumerate(cores):
+        # A wheel can carry more than one core (a TCP-only one and one with the native transport): one package each
+        ckind, cname, cver, clic, _, cinfo = read_metadata(core_path)
+        core = {"SPDXID": "SPDXRef-Package-boltccl-core" if len(cores) == 1 else spdx_id("Package-boltccl-core-" + os.path.basename(core_path)), "name": "boltccl", "versionInfo": cver, "supplier": "NOASSERTION", "filesAnalyzed": False, "downloadLocation": "NOASSERTION",
                 "licenseConcluded": "Apache-2.0", "licenseDeclared": "Apache-2.0", "copyrightText": "NOASSERTION",
-                "checksums": [{"algorithm": "SHA256", "checksumValue": sha256_file(args.core_archive)}],
-                "sourceInfo": f"native archive {os.path.basename(args.core_archive)} built from commit {cinfo.get('commit', 'unknown')}"}
+                "checksums": [{"algorithm": "SHA256", "checksumValue": sha256_file(core_path)}],
+                "sourceInfo": f"native archive {os.path.basename(core_path)} built from commit {cinfo.get('commit', 'unknown')}"}
         pkgs.append(core)
         rels.append({"spdxElementId": "SPDXRef-Package-main", "relationshipType": "STATIC_LINK", "relatedSpdxElement": core["SPDXID"]})
-        if args.bundles_cuda_runtime:
-            if not cinfo.get("cuda"):
-                sys.exit("--bundles-cuda-runtime needs a CUDA core archive")
-            cuda = {"SPDXID": "SPDXRef-Package-cuda-runtime-static", "name": "NVIDIA CUDA Runtime (static, libcudart_static)", "versionInfo": cinfo.get("cuda_toolkit", "NOASSERTION"),
-                    "supplier": "Organization: NVIDIA Corporation", "filesAnalyzed": False, "downloadLocation": "https://developer.nvidia.com/cuda-toolkit",
-                    "licenseConcluded": "LicenseRef-NVIDIA-CUDA-Toolkit-EULA", "licenseDeclared": "LicenseRef-NVIDIA-CUDA-Toolkit-EULA", "copyrightText": "NOASSERTION"}
-            pkgs.append(cuda)
-            rels.append({"spdxElementId": "SPDXRef-Package-main", "relationshipType": "STATIC_LINK", "relatedSpdxElement": cuda["SPDXID"]})
-            licenses.append({"licenseId": "LicenseRef-NVIDIA-CUDA-Toolkit-EULA", "name": "NVIDIA CUDA Toolkit End User License Agreement",
-                             "extractedText": "The CUDA runtime is linked statically under the NVIDIA CUDA Toolkit End User License Agreement: https://docs.nvidia.com/cuda/eula/",
-                             "seeAlsos": ["https://docs.nvidia.com/cuda/eula/"]})
+    if args.bundles_cuda_runtime:
+        cinfo = next((read_metadata(c)[5] for c in cores if read_metadata(c)[5].get("cuda")), None)
+        if cinfo is None:
+            sys.exit("--bundles-cuda-runtime needs a CUDA core archive")
+        cuda = {"SPDXID": "SPDXRef-Package-cuda-runtime-static", "name": "NVIDIA CUDA Runtime (static, libcudart_static)", "versionInfo": cinfo.get("cuda_toolkit", "NOASSERTION"),
+                "supplier": "Organization: NVIDIA Corporation", "filesAnalyzed": False, "downloadLocation": "https://developer.nvidia.com/cuda-toolkit",
+                "licenseConcluded": "LicenseRef-NVIDIA-CUDA-Toolkit-EULA", "licenseDeclared": "LicenseRef-NVIDIA-CUDA-Toolkit-EULA", "copyrightText": "NOASSERTION"}
+        pkgs.append(cuda)
+        rels.append({"spdxElementId": "SPDXRef-Package-main", "relationshipType": "STATIC_LINK", "relatedSpdxElement": cuda["SPDXID"]})
+        licenses.append({"licenseId": "LicenseRef-NVIDIA-CUDA-Toolkit-EULA", "name": "NVIDIA CUDA Toolkit End User License Agreement",
+                         "extractedText": "The CUDA runtime is linked statically under the NVIDIA CUDA Toolkit End User License Agreement: https://docs.nvidia.com/cuda/eula/",
+                         "seeAlsos": ["https://docs.nvidia.com/cuda/eula/"]})
     for req in requires:
         m = re.match(r"([A-Za-z0-9_.\-]+)\s*(.*)", req)
         dep = {"SPDXID": spdx_id("Package-dep-" + m.group(1)), "name": m.group(1), "versionInfo": "NOASSERTION", "supplier": "NOASSERTION", "filesAnalyzed": False,
@@ -226,7 +233,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("sums"); s.add_argument("dir"); s.set_defaults(f=cmd_sums)
     s = sub.add_parser("sbom"); s.add_argument("artifact"); s.add_argument("--out", required=True); s.add_argument("--repo", required=True); s.add_argument("--commit", required=True)
-    s.add_argument("--epoch", required=True, help="creation time, ISO 8601 UTC (use the commit time)"); s.add_argument("--homepage"); s.add_argument("--core-archive", help="the BoltCCL native archive that is statically linked into the artifact")
+    s.add_argument("--epoch", required=True, help="creation time, ISO 8601 UTC (use the commit time)"); s.add_argument("--homepage"); s.add_argument("--core-archive", action="append", help="the BoltCCL native archive that is statically linked into the artifact")
     s.add_argument("--bundles-cuda-runtime", action="store_true", help="the artifact contains the static CUDA runtime (libcudart_static)"); s.set_defaults(f=cmd_sbom)
     s = sub.add_parser("check-sbom"); s.add_argument("sbom"); s.add_argument("artifact"); s.set_defaults(f=cmd_check_sbom)
     s = sub.add_parser("compare"); s.add_argument("a"); s.add_argument("b"); s.add_argument("--strict", action="store_true")

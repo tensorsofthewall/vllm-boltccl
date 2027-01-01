@@ -17,7 +17,7 @@ import time
 import zipfile
 
 ARCHIVE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\.zip")
-LOCAL_WHEEL = re.compile(r"vllm_boltccl-\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?\+torch\d+\.\d+-cp3\d+-cp3\d+-(?:manylinux_[0-9_]+_x86_64(?:\.manylinux_[0-9_]+_x86_64)*|macosx_\d+_\d+_arm64)\.whl")
+LOCAL_WHEEL = re.compile(r"(?:torch|vllm|exo)_boltccl-\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?\+torch\d+\.\d+-cp3\d+-cp3\d+-(?:manylinux_[0-9_]+_x86_64(?:\.manylinux_[0-9_]+_x86_64)*|macosx_\d+_\d+_arm64)\.whl")
 
 
 def fixed_time():
@@ -34,7 +34,7 @@ def create(out, wheels):
         sys.exit(f"archive name {os.path.basename(out)!r} must match [A-Za-z0-9._-]+.zip")
     bad = [n for n in names if not LOCAL_WHEEL.fullmatch(n)]
     if bad:
-        sys.exit(f"not secondary-series vllm_boltccl wheels (a local +torchX.Y version is required): {bad}")
+        sys.exit(f"not secondary-series wheels of a BoltCCL adapter (a local +torchX.Y version is required): {bad}")
     by_name = {os.path.basename(w): w for w in wheels}
     with zipfile.ZipFile(out, "w", zipfile.ZIP_STORED) as z:
         for n in names:
@@ -55,7 +55,7 @@ def verify(path, expect=None, extract=None):
         problems.append("the archive contains directories; the wheels must be stored at the top level")
     for n in names:
         if not LOCAL_WHEEL.fullmatch(n):
-            problems.append(f"member {n!r} is not a secondary-series vllm_boltccl wheel name")
+            problems.append(f"member {n!r} is not a secondary-series adapter wheel name")
     if expect is not None and sorted(names) != sorted(expect):
         problems.append(f"members {sorted(names)} differ from the expected {sorted(expect)}")
     versions = {n.split("-")[1] for n in names}
