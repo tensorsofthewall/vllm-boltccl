@@ -27,6 +27,19 @@ def _csum(t) -> int | None:
     return int(t.view(torch.uint8).to(torch.int64).sum().item())
 
 
+def tensor_bridge():
+    """vllm-metal's MLX <-> torch bridge module: ``vllm_metal.pytorch_backend.tensor_bridge`` up to v0.31.0, ``vllm_metal.tensor_bridge`` in later releases (v0.36.0.post1)."""
+    import importlib
+
+    for name in ("vllm_metal.tensor_bridge", "vllm_metal.pytorch_backend.tensor_bridge"):
+        try:
+            return importlib.import_module(name)
+        except ModuleNotFoundError as e:
+            if e.name not in (name, name.rsplit(".", 1)[0]):
+                raise
+    raise ImportError("vllm-boltccl: this vllm-metal has neither vllm_metal.tensor_bridge nor vllm_metal.pytorch_backend.tensor_bridge (the MLX/torch bridge it needs)")
+
+
 class BOLTCCLMetalPipelineTransport:
     def __init__(self, rank: int, size: int, peer_ips=None) -> None:
         from vllm.distributed import get_pp_group
@@ -86,7 +99,7 @@ class BOLTCCLMetalPipelineTransport:
         return self._codec
 
     def _alias(self, x):
-        from vllm_metal.pytorch_backend.tensor_bridge import mlx_to_torch
+        mlx_to_torch = tensor_bridge().mlx_to_torch
 
         t = mlx_to_torch(x, device="cpu")
         if not t.is_contiguous():
@@ -149,9 +162,7 @@ class BOLTCCLMetalPipelineTransport:
     # Wire format toward/from the upstream peer is vLLM's own tensor-dict protocol, so the upstream side runs unmodified.
 
     def _torch_dtype(self, mdt):
-        from vllm_metal.pytorch_backend.tensor_bridge import MLX_TO_TORCH_DTYPE
-
-        return MLX_TO_TORCH_DTYPE[mdt]
+        return tensor_bridge().MLX_TO_TORCH_DTYPE[mdt]
 
     def _send_upstream(self, x, dst: int):
         import mlx.core as mx

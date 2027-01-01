@@ -33,3 +33,10 @@ def test_command_line_prints_paths():
 def test_the_metal_patch_is_a_well_formed_git_patch():
     p = subprocess.run(["git", "apply", "--stat", str(patches.path(METAL))], capture_output=True, text=True)
     assert p.returncode == 0, p.stderr
+
+
+def test_the_patch_for_the_newer_vllm_metal_is_shipped_and_well_formed():
+    name = "vllm-metal-0001-pluggable-pp-transport-v0.36.0.post1.patch"
+    assert name in patches.names()
+    p = subprocess.run(["git", "apply", "--stat", str(patches.path(name))], capture_output=True, text=True)
+    assert p.returncode == 0 and "9 files changed" in p.stdout, p.stderr + p.stdout

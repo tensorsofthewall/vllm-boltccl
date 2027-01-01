@@ -3,7 +3,10 @@ import pytest
 
 mx = pytest.importorskip("mlx.core")
 torch = pytest.importorskip("torch")
-bridge = pytest.importorskip("vllm_metal.pytorch_backend.tensor_bridge")
+pytest.importorskip("vllm_metal")
+from vllm_boltccl.backends.metal import tensor_bridge  # noqa: E402  (vllm-metal moved the module after v0.31.0)
+
+bridge = tensor_bridge()
 
 DTYPES = [(mx.float32, torch.float32), (mx.float16, torch.float16), (mx.bfloat16, torch.bfloat16),
           (mx.int32, torch.int32), (mx.int64, torch.int64)]
