@@ -7,24 +7,24 @@ BoltCCL is a family of four projects that let machines with different operating 
           |
           +-- PyTorch ------- torch-boltccl --+
           |                                 |
-          +-- vLLM ---------- vllm-boltccl ---+--->  libtbccl  --->  TCP / Thunderbolt 4
+          +-- vLLM ---------- vllm-boltccl ---+--->  libboltccl  --->  TCP / Thunderbolt 4
           |                                 |
           +-- exo ----------- exo-boltccl ----+
 ```
 
 | Project | What it is | Use it when | Documentation | Source |
 |---|---|---|---|---|
-| tbccl | the runtime (libtbccl): C++17 library, stable C ABI v1, TCP transport, point-to-point and collectives, CUDA and Metal-shared memory providers | you program against BoltCCL from C or C++ | [docs](https://boltccl.tensorsofthewall.com/en/latest/) | [GitHub](https://github.com/tensorsofthewall/boltccl) |
-| torch-boltccl | a PyTorch `torch.distributed` backend named `"tbccl"` | you run PyTorch collectives, point-to-point or DDP across machines | [docs](https://boltccl.tensorsofthewall.com/projects/torch/en/latest/) | [GitHub](https://github.com/tensorsofthewall/torch-boltccl) |
+| boltccl | the runtime (libboltccl): C++17 library, stable C ABI v1, TCP transport, point-to-point and collectives, CUDA and Metal-shared memory providers | you program against BoltCCL from C or C++ | [docs](https://boltccl.tensorsofthewall.com/en/latest/) | [GitHub](https://github.com/tensorsofthewall/boltccl) |
+| torch-boltccl | a PyTorch `torch.distributed` backend named `"boltccl"` | you run PyTorch collectives, point-to-point or DDP across machines | [docs](https://boltccl.tensorsofthewall.com/projects/torch/en/latest/) | [GitHub](https://github.com/tensorsofthewall/torch-boltccl) |
 | vllm-boltccl (this project) | a vLLM platform plugin with its own bundled backend | you serve a vLLM model as a pipeline across a CUDA node and a Mac (or CPU node) | [docs](https://boltccl.tensorsofthewall.com/projects/vllm/en/latest/) | [GitHub](https://github.com/tensorsofthewall/vllm-boltccl) |
 | exo-boltccl | an exo pipeline data plane for MLX activations | you run exo pipeline-parallel generation across a Mac and a Linux CUDA host | [docs](https://boltccl.tensorsofthewall.com/projects/exo/en/latest/) | [GitHub](https://github.com/tensorsofthewall/exo-boltccl) |
 
 ## How the pieces fit
 
-- **libtbccl never depends on a framework.** It knows nothing about models, placement or machine-learning libraries.
-- **Adapters depend on libtbccl, and only on libtbccl.** Each adapter statically links the BoltCCL it was built with, so the wheels you install contain the runtime. You do not install tbccl separately to use an adapter.
-- **Adapters are independent of each other.** torch-boltccl, vllm-boltccl and exo-boltccl do not import, link or require one another. vllm-boltccl ships its own minimal c10d backend over the C ABI; it does not use torch-boltccl. (vllm-boltccl has an optional compatibility mode, `VLLM_TBCCL_PROCESS_GROUP=torch-tbccl`, that uses a separately installed torch-boltccl instead; it is never the default and never required.)
-- **Each adapter owns only its framework glue**: dtype and device mapping, framework lifecycle hooks and error mapping. Transport, collectives, staging and failure semantics belong to libtbccl.
+- **libboltccl never depends on a framework.** It knows nothing about models, placement or machine-learning libraries.
+- **Adapters depend on libboltccl, and only on libboltccl.** Each adapter statically links the BoltCCL it was built with, so the wheels you install contain the runtime. You do not install boltccl separately to use an adapter.
+- **Adapters are independent of each other.** torch-boltccl, vllm-boltccl and exo-boltccl do not import, link or require one another. vllm-boltccl ships its own minimal c10d backend over the C ABI; it does not use torch-boltccl. (vllm-boltccl has an optional compatibility mode, `VLLM_BOLTCCL_PROCESS_GROUP=torch-boltccl`, that uses a separately installed torch-boltccl instead; it is never the default and never required.)
+- **Each adapter owns only its framework glue**: dtype and device mapping, framework lifecycle hooks and error mapping. Transport, collectives, staging and failure semantics belong to libboltccl.
 
 ## Device data path
 

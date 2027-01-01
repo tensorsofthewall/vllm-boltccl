@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from vllm_tbccl import roworder
+from vllm_boltccl import roworder
 
 # (lower-case needle, class name); the first match wins.
 _PEER_LOSS = (
@@ -26,7 +26,7 @@ _PEER_LOSS = (
 # a rank-local refusal, "communicator aborted (...)") is not peer loss. "rank N aborted the communicator: <reason>" is a deliberate abort by the peer and is
 # excluded even if its reason mentions a lost connection.
 _LOST_CONTROL = re.compile(
-    r"^vllm-tbccl: aborted: (?!.*aborted the communicator).*?lost the control connection to rank \d+ "
+    r"^vllm-boltccl: aborted: (?!.*aborted the communicator).*?lost the control connection to rank \d+ "
     r"\((?:peer closed connection|recv failed: [^()]*|send failed: [^()]*)\)$"
 )
 
@@ -34,7 +34,7 @@ _LOST_CONTROL = re.compile(
 def peer_loss_class(err: BaseException | None) -> str | None:
     """The peer-loss class of ``err`` or None when it is not a peer-loss error.
 
-    Only a RuntimeError raised by the transport counts (the backend reports transport failures as ``RuntimeError("vllm-tbccl: transport error: ...")``);
+    Only a RuntimeError raised by the transport counts (the backend reports transport failures as ``RuntimeError("vllm-boltccl: transport error: ...")``);
     a RowOrderError is a RuntimeError too and is explicitly not a peer loss.
     """
     if err is None or isinstance(err, roworder.RowOrderError) or not isinstance(err, RuntimeError):

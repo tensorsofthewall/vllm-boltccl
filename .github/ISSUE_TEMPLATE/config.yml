@@ -8,4 +8,4 @@ contact_links:
     about: Check the current stable versions and framework pins before you report a version mismatch.
   - name: Getting help and what to include
     url: https://boltccl.tensorsofthewall.com/en/latest/project/getting-help.html
-    about: Which issue form to use, what to run before you post, and what to expect (best effort, no support contract). Installation problems and tested-configuration reports are filed in the tbccl repository.
+    about: Which issue form to use, what to run before you post, and what to expect (best effort, no support contract). Installation problems and tested-configuration reports are filed in the boltccl repository.

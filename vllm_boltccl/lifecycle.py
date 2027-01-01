@@ -1,16 +1,16 @@
-"""Idempotent shutdown of every TBCCL process group in this process, and an opt-in record of how the process stopped.
+"""Idempotent shutdown of every BoltCCL process group in this process, and an opt-in record of how the process stopped.
 
-Why this exists. The communicator (and, over the native transport, the hub link and its Goodbye) is destroyed when the last ``ProcessGroupTBCCL`` is. In a vLLM
+Why this exists. The communicator (and, over the native transport, the hub link and its Goodbye) is destroyed when the last ``ProcessGroupBOLTCCL`` is. In a vLLM
 worker that happens at the very end of ``WorkerProc.shutdown`` (after the model worker's own, possibly slow, shutdown), so a worker that is told to stop can
 be killed before it ever gets there. ``shutdown_all`` makes the destroy a step that can be taken first, from several triggers, any number of times:
 
-Triggers, by what reaches which worker (all off unless ``VLLM_TBCCL_SHUTDOWN_HOOKS=1``):
+Triggers, by what reaches which worker (all off unless ``VLLM_BOLTCCL_SHUTDOWN_HOOKS=1``):
 
 * ``worker_proc_shutdown``: vLLM's ``WorkerProc.shutdown`` (patched when its module is imported, on every platform including the Metal worker, which has no subclass of
   ours); runs on both the death-pipe path and the SIGTERM path, ahead of the model worker's own, possibly slow, shutdown;
 * ``worker_shutdown``: the CUDA / CPU worker subclasses (``worker.py``); ``transport_close``: the Metal pipeline transport's ``close()`` (vllm-metal does not call it today);
 * ``signal:<NAME>``: a wrapper around ``signal.signal`` that sees vLLM's own SIGTERM / SIGINT handler being installed, starts the destroy on a helper thread (the interrupted
-  main thread is never blocked) and runs vLLM's handler unchanged; a wakeup-descriptor reader does the same while the main thread is blocked in a TBCCL wait;
+  main thread is never blocked) and runs vLLM's handler unchanged; a wakeup-descriptor reader does the same while the main thread is blocked in a BoltCCL wait;
 * ``parent_exit``: the multiprocessing parent's death. In vLLM's API-server role this is too late to matter: the tree is killed children first and the parent after;
 * ``atexit``: fallback.
 
@@ -18,12 +18,12 @@ What it cannot do: a process that is sent SIGKILL, or whose parent force-kills i
 exactly that to the EngineCore tree when ``shutdown_timeout`` is 0, see the BCCL-7A close-path investigation). The record is how that shows: stages are
 written as they happen, so a process that dies in the middle leaves a file whose last stage is not ``close_end``.
 
-The record (``VLLM_TBCCL_EXIT_REPORT=<prefix>``, file ``<prefix>.<pid>.json``, rewritten atomically at every stage) states only what this process observed:
+The record (``VLLM_BOLTCCL_EXIT_REPORT=<prefix>``, file ``<prefix>.<pid>.json``, rewritten atomically at every stage) states only what this process observed:
 the triggers, signals, each group's destroy start / end / duration / error, and ``exit_reached`` at interpreter exit. It does not know its own exit status
-(only the parent can), and it does not know whether the peer's Goodbye arrived: libtbccl's C ABI does not expose that, so ``goodbye`` is always
-``"not_observable_here"``; the core's link report (``TBCCL_VERBS_LINK_REPORT``) carries it. ``close_end`` means every group's destroy returned, nothing more.
+(only the parent can), and it does not know whether the peer's Goodbye arrived: libboltccl's C ABI does not expose that, so ``goodbye`` is always
+``"not_observable_here"``; the core's link report (``BOLTCCL_VERBS_LINK_REPORT``) carries it. ``close_end`` means every group's destroy returned, nothing more.
 
-``VLLM_TBCCL_SHUTDOWN_HOOKS=1`` turns the automatic triggers on; the default (``0``) changes nothing about how a process stops (the registry, explicit ``shutdown_all`` calls and the record stay; this is also the default), so a hardware run can compare.
+``VLLM_BOLTCCL_SHUTDOWN_HOOKS=1`` turns the automatic triggers on; the default (``0``) changes nothing about how a process stops (the registry, explicit ``shutdown_all`` calls and the record stay; this is also the default), so a hardware run can compare.
 """
 import atexit
 import json
@@ -32,9 +32,9 @@ import signal
 import threading
 import time
 
-REPORT_ENV = "VLLM_TBCCL_EXIT_REPORT"
-HOOKS_ENV = "VLLM_TBCCL_SHUTDOWN_HOOKS"
-# How long a second caller waits for a destroy that another thread has in progress. libtbccl bounds its own close (2 s plus 0.5 s of margin and 0.5 s to
+REPORT_ENV = "VLLM_BOLTCCL_EXIT_REPORT"
+HOOKS_ENV = "VLLM_BOLTCCL_SHUTDOWN_HOOKS"
+# How long a second caller waits for a destroy that another thread has in progress. libboltccl bounds its own close (2 s plus 0.5 s of margin and 0.5 s to
 # flush); this is only the wait of a caller that must not hang if that other thread is stuck. It is not a change of any teardown bound.
 WAIT_S = 4.0
 
@@ -48,7 +48,7 @@ _parent_watch = False
 
 
 def hooks_enabled() -> bool:
-    return os.environ.get("VLLM_TBCCL_SHUTDOWN_HOOKS", "0") not in ("", "0")
+    return os.environ.get("VLLM_BOLTCCL_SHUTDOWN_HOOKS", "0") not in ("", "0")
 
 
 def _now() -> dict:
@@ -56,7 +56,7 @@ def _now() -> dict:
 
 
 def _report_path() -> str | None:
-    prefix = os.environ.get("VLLM_TBCCL_EXIT_REPORT")
+    prefix = os.environ.get("VLLM_BOLTCCL_EXIT_REPORT")
     return f"{os.path.abspath(prefix)}.{os.getpid()}.json" if prefix else None
 
 
@@ -145,7 +145,7 @@ def shutdown_all(reason: str, *, signum: int | None = None) -> dict:
 
 
 def _background(reason: str, signum: int | None = None) -> None:
-    threading.Thread(target=shutdown_all, args=(reason,), kwargs={"signum": signum}, daemon=True, name="vllm-tbccl-shutdown").start()
+    threading.Thread(target=shutdown_all, args=(reason,), kwargs={"signum": signum}, daemon=True, name="vllm-boltccl-shutdown").start()
 
 
 def _watch_parent() -> None:
@@ -167,7 +167,7 @@ def _watch_parent() -> None:
         note("parent_exit")
         shutdown_all("parent_exit")
 
-    threading.Thread(target=wait, daemon=True, name="vllm-tbccl-parent-watch").start()
+    threading.Thread(target=wait, daemon=True, name="vllm-boltccl-parent-watch").start()
 
 
 _wrapped_signals: set = set()
@@ -175,7 +175,7 @@ _wakeup_started = False
 
 
 def _start_wakeup_watcher() -> None:
-    """A Python signal handler runs only when the main thread is back in the interpreter, and a worker that is blocked in a TBCCL wait is not. The C-level signal
+    """A Python signal handler runs only when the main thread is back in the interpreter, and a worker that is blocked in a BoltCCL wait is not. The C-level signal
     handler writes the signal number to the wakeup descriptor at once, so a thread reading it can start the destroy while the main thread is still blocked
     (the destroy fails the pending operation, which is what unblocks the main thread). Skipped, and recorded, when the descriptor is already in use or when
     this is not the main thread."""
@@ -214,12 +214,12 @@ def _start_wakeup_watcher() -> None:
                     note("signal_seen_by_watcher", signum=b, name=name)
                     shutdown_all(f"signal:{name}", signum=b)
 
-    threading.Thread(target=watch, daemon=True, name="vllm-tbccl-signal-watch").start()
+    threading.Thread(target=watch, daemon=True, name="vllm-boltccl-signal-watch").start()
 
 
 def _install_signal_hook() -> None:
     real = signal.signal
-    if getattr(real, "_vllm_tbccl_wrapped", False):
+    if getattr(real, "_vllm_boltccl_wrapped", False):
         return
 
     def signal_signal(signum, handler):
@@ -235,22 +235,22 @@ def _install_signal_hook() -> None:
                     _background(f"signal:{signal.Signals(sig).name}", sig)
                 return orig(sig, frame)
 
-            wrapped._vllm_tbccl_wrapped = True
+            wrapped._vllm_boltccl_wrapped = True
             handler = wrapped
         return real(signum, handler)
 
-    signal_signal._vllm_tbccl_wrapped = True
+    signal_signal._vllm_boltccl_wrapped = True
     signal_signal.__wrapped__ = real
     signal.signal = signal_signal
 
 
-# ---- what the surviving parent can see (only with VLLM_TBCCL_EXIT_REPORT or the hooks on): the processes it kills, and its workers' exit codes ----
+# ---- what the surviving parent can see (only with VLLM_BOLTCCL_EXIT_REPORT or the hooks on): the processes it kills, and its workers' exit codes ----
 _PATCHES: dict = {}
 
 
 def _patch_utils(mod) -> None:
     orig = mod.kill_process_tree
-    if getattr(orig, "_vllm_tbccl_wrapped", False):
+    if getattr(orig, "_vllm_boltccl_wrapped", False):
         return
 
     def kill_process_tree(pid):
@@ -263,12 +263,12 @@ def _patch_utils(mod) -> None:
         note("kill_process_tree", root=pid, descendants=kids, signal="SIGKILL")
         return orig(pid)
 
-    kill_process_tree._vllm_tbccl_wrapped = True
+    kill_process_tree._vllm_boltccl_wrapped = True
     mod.kill_process_tree = kill_process_tree
 
 
 def _patch_executor(mod) -> None:
-    if getattr(mod.WorkerProc.shutdown, "_vllm_tbccl_wrapped", False):
+    if getattr(mod.WorkerProc.shutdown, "_vllm_boltccl_wrapped", False):
         return
     wp, ex = mod.WorkerProc.shutdown, mod.MultiprocExecutor.shutdown
 
@@ -286,7 +286,7 @@ def _patch_executor(mod) -> None:
                 code = p.exitcode
                 note("worker_exit", rank=rank, pid=p.pid, exitcode=code, signal=(signal.Signals(-code).name if isinstance(code, int) and code < 0 else None), alive=p.is_alive())
 
-    worker_proc_shutdown._vllm_tbccl_wrapped = executor_shutdown._vllm_tbccl_wrapped = True
+    worker_proc_shutdown._vllm_boltccl_wrapped = executor_shutdown._vllm_boltccl_wrapped = True
     mod.WorkerProc.shutdown, mod.MultiprocExecutor.shutdown = worker_proc_shutdown, executor_shutdown
 
 
@@ -356,7 +356,7 @@ def install() -> None:
     if hooks_enabled():
         _install_signal_hook()
         _watch_parent()
-    if hooks_enabled() or os.environ.get("VLLM_TBCCL_EXIT_REPORT"):
+    if hooks_enabled() or os.environ.get("VLLM_BOLTCCL_EXIT_REPORT"):
         _install_import_patches()
     atexit.register(_at_exit)
 

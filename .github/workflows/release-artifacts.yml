@@ -1,13 +1,13 @@
 name: release-artifacts
 
-# Builds, validates and describes the vllm-boltccl release artifacts from one exact commit of this repository and one exact commit of the TBCCL core: a source
+# Builds, validates and describes the vllm-boltccl release artifacts from one exact commit of this repository and one exact commit of the BoltCCL core: a source
 # distribution and the platform wheels that bundle the native backend (Linux x86_64 manylinux_2_28 with CUDA 13, macOS arm64). The wheels are installed without
 # torch-boltccl and tested. It only uploads GitHub Actions artifacts: no tag, no GitHub Release, no package upload, and no tag trigger.
 on:
   workflow_dispatch:
     inputs:
-      tbccl_ref:
-        description: "TBCCL core ref (tag or commit) to build against"
+      boltccl_ref:
+        description: "BoltCCL core ref (tag or commit) to build against"
         required: false
         default: "v0.8.0"
       release_tag:
@@ -26,26 +26,26 @@ on:
       - "MANIFEST.in"
       - "pyproject.toml"
       - "csrc/**"
-      - "vllm_tbccl/**"
+      - "vllm_boltccl/**"
 
 permissions:
   contents: read
 
 env:
   MANYLINUX_IMAGE: quay.io/pypa/manylinux_2_28_x86_64@sha256:076b19ef6e698f28649fa817c49d14443201e01da85240e8e52f93e8daa49bff
-  TBCCL_REF: ${{ inputs.tbccl_ref || 'v0.8.0' }}
+  BOLTCCL_REF: ${{ inputs.boltccl_ref || 'v0.8.0' }}
 
 jobs:
   guard:
-    name: release guard (version, manifest, pins, TBCCL line)
+    name: release guard (version, manifest, pins, BoltCCL line)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: tensorsofthewall/boltccl
-          ref: ${{ env.TBCCL_REF }}
-          path: tbccl-core
+          ref: ${{ env.BOLTCCL_REF }}
+          path: boltccl-core
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.13"
@@ -54,7 +54,7 @@ jobs:
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           ARGS=(); [ -z "$RELEASE_TAG" ] || ARGS+=(--tag "$RELEASE_TAG")
-          python3 tools/check_release_state.py --tbccl-root tbccl-core "${ARGS[@]}"
+          python3 tools/check_release_state.py --boltccl-root boltccl-core "${ARGS[@]}"
       - name: Framework pin
         run: python3 tools/check_framework_pin.py
 
@@ -90,7 +90,7 @@ jobs:
     needs: guard
     runs-on: ubuntu-24.04
     outputs:
-      tbccl_sha: ${{ steps.core_sha.outputs.sha }}
+      boltccl_sha: ${{ steps.core_sha.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -98,11 +98,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: tensorsofthewall/boltccl
-          ref: ${{ env.TBCCL_REF }}
-          path: tbccl
+          ref: ${{ env.BOLTCCL_REF }}
+          path: boltccl
       - name: Record the core commit
         id: core_sha
-        run: echo "sha=$(git -C tbccl rev-parse HEAD)" >> "$GITHUB_OUTPUT" && git -C tbccl rev-parse HEAD
+        run: echo "sha=$(git -C boltccl rev-parse HEAD)" >> "$GITHUB_OUTPUT" && git -C boltccl rev-parse HEAD
       - name: Build, repair, inspect and rebuild in manylinux_2_28
         run: |
           mkdir -p out
@@ -121,7 +121,7 @@ jobs:
           if-no-files-found: error
 
   linux-clean-install:
-    name: Linux clean install and tests (python ${{ matrix.py }}, torch + vLLM 0.31.0, no torch-boltccl, no TBCCL)
+    name: Linux clean install and tests (python ${{ matrix.py }}, torch + vLLM 0.31.0, no torch-boltccl, no BoltCCL)
     needs: linux-wheel
     runs-on: ubuntu-24.04
     strategy:
@@ -156,15 +156,15 @@ jobs:
             pip install -q /wh/*.whl
             pip list | grep -i -E "^(torch|vllm|vllm-boltccl|numpy|torch-boltccl|exo-boltccl) " || true
             # torch-boltccl must be absent: that is the point of the standalone architecture
-            python -c "import importlib.util as u; assert u.find_spec(\"torch_tbccl\") is None, \"torch_tbccl is installed\"; print(\"torch_tbccl: absent\")"
+            python -c "import importlib.util as u; assert u.find_spec(\"torch_boltccl\") is None, \"torch_boltccl is installed\"; print(\"torch_boltccl: absent\")"
             ! pip show torch-boltccl >/dev/null 2>&1
             # a copy of the checkout WITHOUT the package sources, so the installed wheel is what gets imported
-            mkdir /r && cd /repo && tar --exclude=./vllm_tbccl --exclude=./csrc --exclude=./.git -cf - . | tar -xf - -C /r && cd /r
+            mkdir /r && cd /repo && tar --exclude=./vllm_boltccl --exclude=./csrc --exclude=./.git -cf - . | tar -xf - -C /r && cd /r
             cd /tmp
-            python -c "import vllm_tbccl; print(\"imported from\", vllm_tbccl.__file__, vllm_tbccl.__version__)"
-            python -m vllm_tbccl.info
-            python -m vllm_tbccl.patches --list
-            python -m vllm_tbccl.patches --path vllm-metal-0001-pluggable-pp-transport.patch
+            python -c "import vllm_boltccl; print(\"imported from\", vllm_boltccl.__file__, vllm_boltccl.__version__)"
+            python -m vllm_boltccl.info
+            python -m vllm_boltccl.patches --list
+            python -m vllm_boltccl.patches --path vllm-metal-0001-pluggable-pp-transport.patch
             cd /r && CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=2 python -m pytest -q -p no:cacheprovider tests/test_native_backend.py tests/test_independence.py tests/test_patches.py tests/test_plugin_contract.py tests/test_roworder.py tests/test_wire_vllm_parity.py'
 
   macos-wheel:
@@ -182,8 +182,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: tensorsofthewall/boltccl
-          ref: ${{ env.TBCCL_REF }}
-          path: tbccl
+          ref: ${{ env.BOLTCCL_REF }}
+          path: boltccl
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "${{ matrix.py }}"
@@ -194,10 +194,10 @@ jobs:
           bash vllm-boltccl/tools/ci/bootstrap_pip.sh
           python -m pip install --quiet "torch==2.13.0" "build==1.6.1" numpy setuptools wheel
           mkdir -p out/inputs
-          (cd tbccl && scripts/package_native.sh --out "$PWD/../core")
-          cp core/tbccl-*.tar.gz out/inputs/
-          mkdir pfx && tar -xzf core/tbccl-*.tar.gz -C pfx
-          export TBCCL_ROOT=$(ls -d "$PWD"/pfx/tbccl-*)
+          (cd boltccl && scripts/package_native.sh --out "$PWD/../core")
+          cp core/boltccl-*.tar.gz out/inputs/
+          mkdir pfx && tar -xzf core/boltccl-*.tar.gz -C pfx
+          export BOLTCCL_ROOT=$(ls -d "$PWD"/pfx/boltccl-*)
           for n in 1 2; do (cd vllm-boltccl && rm -rf build && tools/build_release_wheel.sh "$PWD/../wheel$n"); done
           python vllm-boltccl/tools/release_metadata.py compare wheel1/*.whl wheel2/*.whl | tee out/reproducibility.txt
           cp wheel1/*.whl out/ && cp wheel1/inspect.json out/inspect.json
@@ -215,9 +215,9 @@ jobs:
           pip install --quiet "torch==2.13.0" pytest numpy
           pip install --quiet --no-deps out/*.whl
           pip list | grep -i -E "^(torch|vllm-boltccl|torch-boltccl|numpy) " || true
-          python -c "import importlib.util as u; assert u.find_spec('torch_tbccl') is None; print('torch_tbccl: absent')"
-          mkdir /tmp/r && (cd "$GITHUB_WORKSPACE/vllm-boltccl" && tar --exclude=./vllm_tbccl --exclude=./csrc --exclude=./.git -cf - . | tar -xf - -C /tmp/r)
-          cd /tmp && python -c "import vllm_tbccl; print('imported from', vllm_tbccl.__file__)" && python -m vllm_tbccl.info && python -m vllm_tbccl.patches --list
+          python -c "import importlib.util as u; assert u.find_spec('torch_boltccl') is None; print('torch_boltccl: absent')"
+          mkdir /tmp/r && (cd "$GITHUB_WORKSPACE/vllm-boltccl" && tar --exclude=./vllm_boltccl --exclude=./csrc --exclude=./.git -cf - . | tar -xf - -C /tmp/r)
+          cd /tmp && python -c "import vllm_boltccl; print('imported from', vllm_boltccl.__file__)" && python -m vllm_boltccl.info && python -m vllm_boltccl.patches --list
           cd /tmp/r && OMP_NUM_THREADS=2 pytest -q -p no:cacheprovider tests/test_native_backend.py tests/test_independence.py tests/test_patches.py tests/test_roworder.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -254,7 +254,7 @@ jobs:
           python tools/release_metadata.py sbom "$s" --out "$s.spdx.json" --repo vllm-boltccl --commit "$GITHUB_SHA" --epoch "$EPOCH" --homepage https://boltccl.tensorsofthewall.com/projects/vllm/
           python tools/release_metadata.py check-sbom "$s.spdx.json" "$s"
           for d in parts/wheel-*; do
-            core=$(ls $d/inputs/tbccl-*.tar.gz)
+            core=$(ls $d/inputs/boltccl-*.tar.gz)
             for w in $d/*.whl; do
               cp "$w" release/
               python tools/release_metadata.py sbom "release/$(basename "$w")" --out "release/$(basename "$w").spdx.json" --repo vllm-boltccl --commit "$GITHUB_SHA" --epoch "$EPOCH" --homepage https://boltccl.tensorsofthewall.com/projects/vllm/ --core-archive "$core"
@@ -264,7 +264,7 @@ jobs:
           python tools/release_metadata.py sums release
           (cd release && sha256sum -c SHA256SUMS)
           {
-            echo "### vllm-boltccl release artifacts for $GITHUB_SHA (built against TBCCL ${{ needs.linux-wheel.outputs.tbccl_sha }})"
+            echo "### vllm-boltccl release artifacts for $GITHUB_SHA (built against BoltCCL ${{ needs.linux-wheel.outputs.boltccl_sha }})"
             echo '| file | bytes | SHA-256 |'; echo '|---|---|---|'
             (cd release && for f in *.whl *.tar.gz; do echo "| $f | $(stat -c %s "$f") | $(sha256sum "$f" | cut -d' ' -f1) |"; done)
           } >> "$GITHUB_STEP_SUMMARY"

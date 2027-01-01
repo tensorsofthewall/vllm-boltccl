@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "vllm-boltccl"
 version = "0.4.0"
-description = "Out-of-tree vLLM integration: vLLM device-group communication over BoltCCL (formerly TBCCL) through a bundled, private c10d backend; formerly vllm-boltccl"
+description = "Out-of-tree vLLM integration: vLLM device-group communication over BoltCCL (formerly BoltCCL) through a bundled, private c10d backend; formerly vllm-boltccl"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
@@ -24,10 +24,10 @@ Repository = "https://github.com/tensorsofthewall/vllm-boltccl"
 Issues = "https://github.com/tensorsofthewall/vllm-boltccl/issues"
 
 [project.entry-points."vllm.platform_plugins"]
-tbccl = "vllm_tbccl.platform:tbccl_platform_plugin"
+boltccl = "vllm_boltccl.platform:boltccl_platform_plugin"
 
 [tool.setuptools]
-packages = ["vllm_tbccl", "vllm_tbccl.backends", "vllm_tbccl.patches"]
+packages = ["vllm_boltccl", "vllm_boltccl.backends", "vllm_boltccl.patches"]
 
 [tool.setuptools.package-data]
-"vllm_tbccl.patches" = ["*.patch"]
+"vllm_boltccl.patches" = ["*.patch"]

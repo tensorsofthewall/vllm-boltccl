@@ -9,10 +9,10 @@ body:
 
         **Before you post, remove anything private:** tokens and credentials, user names and home-directory paths, private model names if they are sensitive, and anything else you would not publish. `tools/collect_diagnostics.py` is written to avoid collecting these, but read its output first. Security problems do not belong here; see the security policy.
   - type: input
-    id: tbccl_version
+    id: boltccl_version
     attributes:
-      label: "TBCCL version"
-      description: "Output of `tbccl-info`, or the version of the TBCCL your adapter wheel statically links."
+      label: "BoltCCL version"
+      description: "Output of `boltccl-info`, or the version of the BoltCCL your adapter wheel statically links."
       placeholder: "0.6.0"
     validations:
       required: true
@@ -109,7 +109,7 @@ body:
   - type: textarea
     id: info
     attributes:
-      label: "`tbccl-info` and diagnostics output"
+      label: "`boltccl-info` and diagnostics output"
       description: "Run `python tools/collect_diagnostics.py` (it prints versions, interface names and MTU, and environment variable names; it reads no prompts, files, tokens or variable values) and paste the result."
       render: text
     validations:

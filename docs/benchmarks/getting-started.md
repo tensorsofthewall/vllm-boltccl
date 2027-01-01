@@ -1,6 +1,6 @@
 # Getting started
 
-These commands run from a clone of this repository. The supported tuple is in the [compatibility matrix](https://boltccl.tensorsofthewall.com/en/latest/reference/compatibility-matrix.html) and `compatibility.json`: vLLM 0.31.0, PyTorch 2.13.x, CPython 3.12 or 3.13, and for a Metal stage the maintained vllm-metal fork. Install vLLM and vllm-tbccl as described in the [install guide](../getting-started/install.md); this page does not change that environment.
+These commands run from a clone of this repository. The supported tuple is in the [compatibility matrix](https://boltccl.tensorsofthewall.com/en/latest/reference/compatibility-matrix.html) and `compatibility.json`: vLLM 0.31.0, PyTorch 2.13.x, CPython 3.12 or 3.13, and for a Metal stage the maintained vllm-metal fork. Install vLLM and vllm-boltccl as described in the [install guide](../getting-started/install.md); this page does not change that environment.
 
 ## 1. Check what this environment can run
 
@@ -42,27 +42,27 @@ Start `vllm serve` yourself in the way your setup requires (single node, or the 
 python benchmarks/provider/client.py --spec spec.json --out-dir out
 ```
 
-The client prints one `TBCCL_VLLM_BENCH {json}` summary line per phase (TTFT, TPOT, ITL and E2E distributions with their sample counts, and throughput from the tokens the server actually reported) and writes every request's raw event timeline to `out/<phase>.requests.jsonl`. A request that did not complete normally makes the client exit non-zero. See [workloads](workloads.md) for the phase kinds.
+The client prints one `BOLTCCL_VLLM_BENCH {json}` summary line per phase (TTFT, TPOT, ITL and E2E distributions with their sample counts, and throughput from the tokens the server actually reported) and writes every request's raw event timeline to `out/<phase>.requests.jsonl`. A request that did not complete normally makes the client exit non-zero. See [workloads](workloads.md) for the phase kinds.
 
 Run the client on the machine you want the latency to include a network hop for, and say so when you report it: the client's placement is recorded in every summary.
 
-## 4. Through the TBCCL benchmark runner
+## 4. Through the BoltCCL benchmark runner
 
-In a TBCCL checkout, name this provider per host (all paths and addresses are yours):
+In a BoltCCL checkout, name this provider per host (all paths and addresses are yours):
 
 ```yaml
 hosts:
   host-a:
     executables:
       vllm: <PATH_TO_VLLM_EXECUTABLE>
-      vllm_python: <PATH_TO_PYTHON_WITH_VLLM_TBCCL>
+      vllm_python: <PATH_TO_PYTHON_WITH_VLLM_BOLTCCL>
       vllm_model_dir: <LOCAL_MODEL_DIRECTORY>
       vllm_bench_dir: <PATH_TO_THIS_REPOSITORY>/benchmarks/provider
 ```
 
-<!-- doccheck: skip (runs from a TBCCL checkout; the runner is not in this repository) -->
+<!-- doccheck: skip (runs from a BoltCCL checkout; the runner is not in this repository) -->
 ```sh
-python3 -m benchmarks.suite providers my-config.yaml          # shows vllm-tbccl with its state and versions per host
+python3 -m benchmarks.suite providers my-config.yaml          # shows vllm-boltccl with its state and versions per host
 python3 -m benchmarks.suite run my-config.yaml --dry-run      # prints the engine, sampler and client commands; launches nothing
 python3 -m benchmarks.suite run my-config.yaml --allow-physical
 python3 -m benchmarks.suite report <RUN_ID>

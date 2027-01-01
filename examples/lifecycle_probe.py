@@ -1,4 +1,4 @@
-"""GroupCoordinator-level lifecycle / failure probe through vllm-tbccl (two local processes, no model).
+"""GroupCoordinator-level lifecycle / failure probe through vllm-boltccl (two local processes, no model).
 
   --mode cycles          repeat (init groups -> exchange -> destroy) N times in the same processes: no leaked threads / file descriptors / RSS growth
   --mode peer_exit_recv  rank 1 exits right after a healthy exchange; rank 0 blocks in recv_tensor_dict(): it must fail with an error within --bound s
@@ -15,9 +15,9 @@ import psutil
 import torch
 import torch.distributed as dist
 
-from vllm_tbccl._backend import register_backend
+from vllm_boltccl._backend import register_backend
 
-register_backend()  # the bundled "tbccl" c10d backend
+register_backend()  # the bundled "boltccl" c10d backend
 from vllm.config import VllmConfig, set_current_vllm_config
 from vllm.distributed import parallel_state as ps
 from vllm.platforms import current_platform
@@ -53,7 +53,7 @@ def exchange(pp, n=64):
 
 
 def _fd_listing():
-    """Diagnostic (VLLM_TBCCL_PROBE_LSOF=1): the open descriptors, with the fd number stripped so the same object compares equal across cycles."""
+    """Diagnostic (VLLM_BOLTCCL_PROBE_LSOF=1): the open descriptors, with the fd number stripped so the same object compares equal across cycles."""
     import subprocess
 
     out = subprocess.run(["lsof", "-p", str(os.getpid()), "-nP"], capture_output=True, text=True).stdout.splitlines()[1:]
@@ -68,7 +68,7 @@ with set_current_vllm_config(VllmConfig()):
         ps.destroy_distributed_environment()
         time.sleep(0.5)
         base = (proc.num_fds(), threading.active_count(), proc.num_threads(), proc.memory_info().rss)
-        base_fds = _fd_listing() if os.environ.get("VLLM_TBCCL_PROBE_LSOF") else None
+        base_fds = _fd_listing() if os.environ.get("VLLM_BOLTCCL_PROBE_LSOF") else None
         for c in range(1, a.cycles + 1):
             pp = init(c)
             exchange(pp)
@@ -81,7 +81,7 @@ with set_current_vllm_config(VllmConfig()):
             print("new fds:", *[x for x in _fd_listing() if x not in base_fds], sep="\n  ", flush=True)
         print(f"rank {rank} cycles={a.cycles} fd_delta={d[0]} py_thread_delta={d[1]} os_thread_delta={d[2]} rss_delta_mb={d[3]:.1f}", flush=True)
         # vLLM on macOS (0.30.0 and 0.31.0, measured on Python 3.12 and 3.13) leaves 3 descriptors (a kqueue, a handle on "/", /dev/null) per group create/destroy
-        # cycle; a control with vLLM's gloo groups and no TBCCL at all leaks far more (45 per cycle). Everything else keeps the strict bound.
+        # cycle; a control with vLLM's gloo groups and no BoltCCL at all leaks far more (45 per cycle). Everything else keeps the strict bound.
         import importlib.metadata as md
 
         fd_allow = 3 * a.cycles + 2 if sys.platform == "darwin" and md.version("vllm").split("+")[0] in ("0.30.0", "0.31.0") else 2

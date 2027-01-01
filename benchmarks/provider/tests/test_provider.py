@@ -1,4 +1,4 @@
-"""The vllm-tbccl benchmark provider (offline): the description, validation, absence reporting and the independence of this provider from the other adapter packages.
+"""The vllm-boltccl benchmark provider (offline): the description, validation, absence reporting and the independence of this provider from the other adapter packages.
 
 No framework needs to be installed: the provider looks packages up by metadata and these tests substitute the lookups."""
 import ast
@@ -13,8 +13,8 @@ PROVIDER_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROVIDER_DIR))
 import provider  # noqa: E402
 
-OTHER_ADAPTERS = ['exo_tbccl', 'exo']
-FRAMEWORKS = ("torch", "vllm", "exo", "mlx", "torch_tbccl", "vllm_tbccl", "exo_tbccl")
+OTHER_ADAPTERS = ['exo_boltccl', 'exo']
+FRAMEWORKS = ("torch", "vllm", "exo", "mlx", "torch_boltccl", "vllm_boltccl", "exo_boltccl")
 REQUIRED = ("provider_id", "provider_protocol_version", "provider_version", "supported_workloads", "supported_platforms", "supported_memory_kinds", "supported_device_pairings",
             "required_framework_versions", "required_runtime_capabilities", "optional_dependencies", "required_model_configuration", "benchmark_configuration_schema",
             "supported_result_schema_versions", "entry_points", "availability")
@@ -31,8 +31,8 @@ class Describe(unittest.TestCase):
         d = json.loads(out.stdout)
         for key in REQUIRED:
             self.assertIn(key, d)
-        self.assertEqual((d["provider_id"], d["provider_protocol_version"]), ("vllm-tbccl", 1))
-        self.assertEqual(d["supported_result_schema_versions"], ["tbccl-bench-result/1"])
+        self.assertEqual((d["provider_id"], d["provider_protocol_version"]), ("vllm-boltccl", 1))
+        self.assertEqual(d["supported_result_schema_versions"], ["boltccl-bench-result/1"])
         self.assertIn(d["availability"]["status"], ("available", "environment_missing", "unsupported"))
 
     def test_describe_imports_no_framework(self):

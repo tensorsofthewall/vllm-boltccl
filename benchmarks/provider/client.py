@@ -3,7 +3,7 @@
     python client.py --spec SPEC.json --out-dir DIR
 
 The spec (written by the suite) names the API, the model, the fixed prompt file and an ordered list of phases. Each phase writes its raw per-request timelines to
-``DIR/<phase>.requests.jsonl`` and prints one ``TBCCL_VLLM_BENCH <json>`` summary line; the suite parses only those lines. The summaries are derived from the raw timelines
+``DIR/<phase>.requests.jsonl`` and prints one ``BOLTCCL_VLLM_BENCH <json>`` summary line; the suite parses only those lines. The summaries are derived from the raw timelines
 by ``metrics.py`` and the raw files are what reports use.
 
 Phase kinds
@@ -31,7 +31,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import metrics  # noqa: E402
 
-PREFIX = "TBCCL_VLLM_BENCH"
+PREFIX = "BOLTCCL_VLLM_BENCH"
 SCRAPE_KEYS = ("vllm:num_requests_running", "vllm:num_requests_waiting", "vllm:kv_cache_usage_perc", "vllm:prompt_tokens_total", "vllm:generation_tokens_total",
                "vllm:num_preemptions_total", "vllm:request_queue_time_seconds", "vllm:request_prefill_time_seconds", "vllm:request_decode_time_seconds",
                "vllm:request_inference_time_seconds", "vllm:e2e_request_latency_seconds", "vllm:time_to_first_token_seconds", "vllm:inter_token_latency_seconds",
@@ -43,7 +43,7 @@ def emit(obj):
 
 
 class Sink:
-    """Raw evidence leaves the client on stdout (``TBCCL_VLLM_RAW`` per request, ``TBCCL_VLLM_SCRAPE`` per metrics sample, ``TBCCL_VLLM_REFERENCE``), so a client on a remote host needs no
+    """Raw evidence leaves the client on stdout (``BOLTCCL_VLLM_RAW`` per request, ``BOLTCCL_VLLM_SCRAPE`` per metrics sample, ``BOLTCCL_VLLM_REFERENCE``), so a client on a remote host needs no
     file transfer; with ``--out-dir`` the same records are also written to files."""
 
     def __init__(self, out_dir=None):
@@ -58,15 +58,15 @@ class Sink:
 
     def raw(self, phase, records):
         for r in records:
-            self.line("TBCCL_VLLM_RAW", {"phase": phase, "request": r})
+            self.line("BOLTCCL_VLLM_RAW", {"phase": phase, "request": r})
         if self.out_dir:
             write_raw(os.path.join(self.out_dir, phase + ".requests.jsonl"), records)
 
     def scrape(self, phase, sample):
-        self.line("TBCCL_VLLM_SCRAPE", {"phase": phase, **sample})
+        self.line("BOLTCCL_VLLM_SCRAPE", {"phase": phase, **sample})
 
     def reference(self, name, doc):
-        self.line("TBCCL_VLLM_REFERENCE", {"name": name, "reference": doc})
+        self.line("BOLTCCL_VLLM_REFERENCE", {"name": name, "reference": doc})
         if self.out_dir:
             json.dump(doc, open(os.path.join(self.out_dir, name + ".reference.json"), "w"))
 
@@ -543,7 +543,7 @@ def main():
                 continue
             if kind == "reference":
                 cases = make_reference(api, phase, prompts)
-                refs = {"schema": "tbccl-vllm-reference/1", "cases": cases, "workload": os.path.basename(spec["workload"])}
+                refs = {"schema": "boltccl-vllm-reference/1", "cases": cases, "workload": os.path.basename(spec["workload"])}
                 SINK.reference(phase["name"], refs)
                 emit({**base, "phase": phase["name"], "kind": kind, "cases": len(cases), "min_margin": min((m for c in cases for m in c["margins"] if m is not None), default=None)})
                 continue

@@ -1,4 +1,4 @@
-"""Silent-peer test through vLLM's real PP GroupCoordinator over vllm-tbccl (no model).
+"""Silent-peer test through vLLM's real PP GroupCoordinator over vllm-boltccl (no model).
 
 Rank 1 completes one healthy exchange, then stays alive and silent. Rank 0 blocks in pp_group.recv_tensor_dict(); a control thread
 aborts the c10d process groups after --abort-after s. Expect: recv raises promptly, teardown is bounded, both processes exit.

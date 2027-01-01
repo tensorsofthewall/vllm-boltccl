@@ -4,48 +4,48 @@ Technical guidance for contributors and coding agents working in this repository
 
 ## Purpose
 
-`vllm-boltccl` is an out-of-tree vLLM platform integration that carries vLLM's device-group communication, and with vllm-metal also pipeline activations, over BoltCCL through its own bundled private c10d backend. It owns no transport or algorithm; the native backend (`csrc/`) only maps vLLM's operations onto libtbccl's stable C ABI. It never depends on, imports or links torch-boltccl or any other adapter (`tests/test_independence.py`).
+`vllm-boltccl` is an out-of-tree vLLM platform integration that carries vLLM's device-group communication, and with vllm-metal also pipeline activations, over BoltCCL through its own bundled private c10d backend. It owns no transport or algorithm; the native backend (`csrc/`) only maps vLLM's operations onto libboltccl's stable C ABI. It never depends on, imports or links torch-boltccl or any other adapter (`tests/test_independence.py`).
 
 ```
-vLLM (device groups / PP)  ->  vllm-boltccl (plugin + c10d backend "tbccl")  ->  libtbccl C ABI (static)
+vLLM (device groups / PP)  ->  vllm-boltccl (plugin + c10d backend "boltccl")  ->  libboltccl C ABI (static)
 ```
 
 ## Layout
 
 | Path | Role |
 |---|---|
-| `vllm_tbccl/` | Platform plugin, device communicator, backends and boundary codecs |
-| `vllm_tbccl/patches/` | The generic pluggable pipeline-transport patch for vllm-metal (`git am` onto a vllm-metal checkout) and a legacy vLLM hook patch |
+| `vllm_boltccl/` | Platform plugin, device communicator, backends and boundary codecs |
+| `vllm_boltccl/patches/` | The generic pluggable pipeline-transport patch for vllm-metal (`git am` onto a vllm-metal checkout) and a legacy vLLM hook patch |
 | `tests/`, `examples/`, `tools/`, `scripts/` | Tests, probes and clients, helper tools, launch scripts for multi-host runs |
 
 ## Architecture boundaries
 
-- Do not add transport, algorithm, staging or reduction code here. If something is missing, identify the missing BoltCCL API. The native backend may use the C ABI (`tbccl/tbccl.h`) only, never BoltCCL's private C++ internals.
+- Do not add transport, algorithm, staging or reduction code here. If something is missing, identify the missing BoltCCL API. The native backend may use the C ABI (`boltccl/boltccl.h`) only, never BoltCCL's private C++ internals.
 - Do not patch vLLM or vllm-metal in place. The one vllm-metal change (a generic pluggable pipeline-transport seam) is carried as a patch file.
-- Supported combinations are listed in `README.md` and enforced in `vllm_tbccl/platform.py` (`SUPPORTED_VLLM`). Do not extend them without validation evidence.
+- Supported combinations are listed in `README.md` and enforced in `vllm_boltccl/platform.py` (`SUPPORTED_VLLM`). Do not extend them without validation evidence.
 
 ## Critical invariants
 
 - Groups are 2-rank; pipeline parallelism is validated with PP=2 and TP=1.
 - The control group backend and the device group backend are separate; the plugin installs scoped wrappers instead of modifying vLLM.
-- Boundary codecs for the Metal path are an explicit allowlist (`vllm_tbccl/backends/codecs.py`); an unlisted architecture is rejected rather than assumed to behave like another.
+- Boundary codecs for the Metal path are an explicit allowlist (`vllm_boltccl/backends/codecs.py`); an unlisted architecture is rejected rather than assumed to behave like another.
 - Lifetime and failure behavior come from BoltCCL (the backend never destroys a WorkState on the completion thread, see `csrc/completion_worker.hpp`): a communicator failure is communicator-wide and there is no recovery.
 
 ## Build and test
 
 ```sh
-uv venv .venv && uv pip install --python .venv/bin/python -e . --no-build-isolation --no-deps   # TBCCL_ROOT=<installed tbccl prefix>; needs vllm in the same environment, never torch-boltccl
+uv venv .venv && uv pip install --python .venv/bin/python -e . --no-build-isolation --no-deps   # BOLTCCL_ROOT=<installed boltccl prefix>; needs vllm in the same environment, never torch-boltccl
 .venv/bin/python -m pytest -q tests
 ```
 
 - Use one torch version across vLLM and this package; do not use `--reinstall`, which rewrites torch.
-- `VLLM_TBCCL_ENABLE=1` enables the platform plugin in a process. `TBCCL_LOCAL_ENDPOINT=<host>:0` lets each communicator choose its own port pair on loopback.
+- `VLLM_BOLTCCL_ENABLE=1` enables the platform plugin in a process. `BOLTCCL_LOCAL_ENDPOINT=<host>:0` lets each communicator choose its own port pair on loopback.
 - End-to-end and multi-host scripts need a local model; never download model weights. Metal tests skip on Linux. Physical-link runs are opt-in.
 - Peer-failure tests are loopback only.
 
 ## Code ownership expectations
 
-Changes to `vllm_tbccl/platform.py`, the backend codecs and the patch files need maintainer review.
+Changes to `vllm_boltccl/platform.py`, the backend codecs and the patch files need maintainer review.
 
 ## Conventions
 

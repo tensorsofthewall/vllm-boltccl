@@ -1,6 +1,6 @@
 """One rank of a collective in which zero elements are involved. MODE=all: every rank passes zero elements (the call is valid and the group stays usable).
-MODE=one: only rank EMPTY does, its peers pass elements (a count disagreement). From three ranks up libtbccl judges the descriptors, so every rank must fail,
-promptly, and nothing may pair with the call; with two ranks libtbccl carries no descriptor and cannot see the disagreement (documented limit, not run here).
+MODE=one: only rank EMPTY does, its peers pass elements (a count disagreement). From three ranks up libboltccl judges the descriptors, so every rank must fail,
+promptly, and nothing may pair with the call; with two ranks libboltccl carries no descriptor and cannot see the disagreement (documented limit, not run here).
 OP=allreduce|broadcast|allgather."""
 import os
 import sys
@@ -10,12 +10,12 @@ from datetime import timedelta
 import torch
 import torch.distributed as dist
 
-from vllm_tbccl._backend import register_backend
+from vllm_boltccl._backend import register_backend
 
 register_backend()
 
 op, mode, empty = os.environ["OP"], os.environ["MODE"], int(os.environ.get("EMPTY", "0"))
-dist.init_process_group("tbccl", timeout=timedelta(seconds=60))
+dist.init_process_group("boltccl", timeout=timedelta(seconds=60))
 rank, world = dist.get_rank(), dist.get_world_size()
 n = 0 if (mode == "all" or rank == empty) else 8
 t = torch.ones(n)

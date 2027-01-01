@@ -122,7 +122,7 @@ class Script(unittest.TestCase):
         time.sleep(1.0)
         proc.terminate()
         out, _ = proc.communicate(timeout=10)
-        lines = [json.loads(x.split(" ", 1)[1]) for x in out.splitlines() if x.startswith("TBCCL_VLLM_SAMPLE ")]
+        lines = [json.loads(x.split(" ", 1)[1]) for x in out.splitlines() if x.startswith("BOLTCCL_VLLM_SAMPLE ")]
         self.assertEqual(lines[0]["event"], "start")
         self.assertTrue(any("cpu_percent" in x for x in lines))
         self.assertEqual(lines[-1]["event"], "stop")

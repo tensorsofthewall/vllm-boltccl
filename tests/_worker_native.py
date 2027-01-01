@@ -1,4 +1,4 @@
-"""Worker for tests/test_native_backend.py: one rank of a local group over vllm-tbccl's own "tbccl" backend (no vLLM, no torch-tbccl)."""
+"""Worker for tests/test_native_backend.py: one rank of a local group over vllm-boltccl's own "boltccl" backend (no vLLM, no torch-boltccl)."""
 import argparse
 import datetime
 import gc
@@ -9,11 +9,11 @@ import time
 import torch
 import torch.distributed as dist
 
-from vllm_tbccl._backend import register_backend
+from vllm_boltccl._backend import register_backend
 
 
 def init(rank, world, port, timeout_s=60):
-    dist.init_process_group("tbccl", init_method=f"tcp://127.0.0.1:{port}", rank=rank, world_size=world, timeout=datetime.timedelta(seconds=timeout_s))
+    dist.init_process_group("boltccl", init_method=f"tcp://127.0.0.1:{port}", rank=rank, world_size=world, timeout=datetime.timedelta(seconds=timeout_s))
 
 
 def case_basic(rank, world):
@@ -27,7 +27,7 @@ def case_basic(rank, world):
     dist.all_gather(outs, torch.full((5,), float(rank)))
     assert [o[0].item() for o in outs] == [float(r) for r in range(world)]
     dist.barrier()
-    assert dist.get_backend() == "tbccl"
+    assert dist.get_backend() == "boltccl"
 
 
 def case_p2p(rank, world):
@@ -50,7 +50,7 @@ def case_p2p(rank, world):
 
 
 def case_lifetime(rank, world):
-    # the Work and the tensor reference are dropped immediately; TBCCL must still complete the transfer into/out of the (kept alive) storage
+    # the Work and the tensor reference are dropped immediately; BoltCCL must still complete the transfer into/out of the (kept alive) storage
     if rank == 0:
         for i in range(8):
             w = dist.isend(torch.full((1 << 16,), float(i)), dst=1)
@@ -79,13 +79,13 @@ def case_error(rank, world):
         try:
             work.wait()
         except Exception as e:  # noqa: BLE001
-            assert "vllm-tbccl" in str(e), e
+            assert "vllm-boltccl" in str(e), e
         else:
             raise AssertionError("recv on an aborted group completed")
         try:
             dist.send(torch.zeros(4), dst=1)
         except Exception as e:  # noqa: BLE001
-            assert "vllm-tbccl" in str(e), e
+            assert "vllm-boltccl" in str(e), e
         else:
             raise AssertionError("send on an aborted group succeeded")
     else:
@@ -106,7 +106,7 @@ def case_reinit(rank, world):
 
 def case_subgroup(rank, world):
     # vLLM-style: a world group plus a 2-rank subgroup, all on the same backend
-    g = dist.new_group(ranks=[0, 1], backend="tbccl")
+    g = dist.new_group(ranks=[0, 1], backend="boltccl")
     if rank in (0, 1):
         t = torch.full((16,), float(rank + 1))
         dist.all_reduce(t, group=g)
@@ -115,8 +115,8 @@ def case_subgroup(rank, world):
 
 
 def case_independence(rank, world):
-    assert importlib.util.find_spec("torch_tbccl") is None or "torch_tbccl" not in sys.modules
-    assert "torch_tbccl" not in sys.modules
+    assert importlib.util.find_spec("torch_boltccl") is None or "torch_boltccl" not in sys.modules
+    assert "torch_boltccl" not in sys.modules
 
 
 CASES = {k[5:]: v for k, v in globals().items() if k.startswith("case_")}

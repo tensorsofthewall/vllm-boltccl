@@ -1,4 +1,4 @@
-"""What travelled through ProcessGroupTBCCL, per session and rank (from VLLM_TBCCL_TRACE files): operations by kind, device group (cuda/cpu tensors) vs control (cpu tensors), bytes."""
+"""What travelled through ProcessGroupBOLTCCL, per session and rank (from VLLM_BOLTCCL_TRACE files): operations by kind, device group (cuda/cpu tensors) vs control (cpu tensors), bytes."""
 import collections
 import glob
 import json

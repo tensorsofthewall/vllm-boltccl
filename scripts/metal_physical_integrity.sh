@@ -5,8 +5,8 @@
 O=$1; IT=${2:-20}; cd "$(dirname "$0")/.."; PORT=$((29900 + RANDOM % 90)); mkdir -p results
 if [ $O = A ]; then CR=0; MR=1; INIT=$LINUX_IP; else CR=1; MR=0; INIT=$MAC_IP; fi
 bash scripts/aer_snapshot.sh | sed "s/^/before $O: /"
-ssh -o BatchMode=yes $MAC_HOST "export PATH=/opt/homebrew/bin:\$PATH; cd $MAC_DIR && VLLM_TBCCL_ENABLE=1 VLLM_TBCCL_BACKEND=metal VLLM_TBCCL_ARCHITECTURE=Qwen3ForCausalLM VLLM_USE_V2_MODEL_RUNNER=0 VLLM_METAL_BUILD_FROM_SOURCE=1 VLLM_HOST_IP=$MAC_IP TBCCL_LOCAL_ENDPOINT=$MAC_IP:0 perl -e 'alarm 600; exec @ARGV' .venv-vllm030-metal/bin/python examples/metal_integrity_probe.py --role metal --rank $MR --init tcp://$INIT:$PORT --iters $IT --out results/metal_phys_$O" > results/metal_phys_${O}_mac.log 2>&1 &
-env VLLM_TBCCL_ENABLE=1 VLLM_USE_V2_MODEL_RUNNER=0 VLLM_HOST_IP=$LINUX_IP TBCCL_LOCAL_ENDPOINT=$LINUX_IP:0 timeout 600 .venv-vllm030-cuda/bin/python examples/metal_integrity_probe.py --role cuda --rank $CR --init tcp://$INIT:$PORT --iters $IT --out results/metal_phys_$O > results/metal_phys_${O}_linux.log 2>&1
+ssh -o BatchMode=yes $MAC_HOST "export PATH=/opt/homebrew/bin:\$PATH; cd $MAC_DIR && VLLM_BOLTCCL_ENABLE=1 VLLM_BOLTCCL_BACKEND=metal VLLM_BOLTCCL_ARCHITECTURE=Qwen3ForCausalLM VLLM_USE_V2_MODEL_RUNNER=0 VLLM_METAL_BUILD_FROM_SOURCE=1 VLLM_HOST_IP=$MAC_IP BOLTCCL_LOCAL_ENDPOINT=$MAC_IP:0 perl -e 'alarm 600; exec @ARGV' .venv-vllm030-metal/bin/python examples/metal_integrity_probe.py --role metal --rank $MR --init tcp://$INIT:$PORT --iters $IT --out results/metal_phys_$O" > results/metal_phys_${O}_mac.log 2>&1 &
+env VLLM_BOLTCCL_ENABLE=1 VLLM_USE_V2_MODEL_RUNNER=0 VLLM_HOST_IP=$LINUX_IP BOLTCCL_LOCAL_ENDPOINT=$LINUX_IP:0 timeout 600 .venv-vllm030-cuda/bin/python examples/metal_integrity_probe.py --role cuda --rank $CR --init tcp://$INIT:$PORT --iters $IT --out results/metal_phys_$O > results/metal_phys_${O}_linux.log 2>&1
 echo "linux rc=$?"; wait
 grep -h "RESULT\| ok\|MISMATCH" results/metal_phys_${O}_linux.log results/metal_phys_${O}_mac.log | grep -v "^objc" | cut -c1-330
 bash scripts/aer_snapshot.sh | sed "s/^/after $O: /"

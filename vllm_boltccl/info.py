@@ -1,4 +1,4 @@
-"""``python -m vllm_tbccl.info``: print the versions of every layer of this installation as JSON."""
+"""``python -m vllm_boltccl.info``: print the versions of every layer of this installation as JSON."""
 import json
 
 from ._backend import info

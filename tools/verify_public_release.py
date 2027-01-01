@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify a published GitHub Release of a TBCCL repository from the outside. This file is kept identical in the four TBCCL release repositories.
+"""Verify a published GitHub Release of a BoltCCL repository from the outside. This file is kept identical in the four BoltCCL release repositories.
 
     verify_public_release.py                       metadata only, for the version in compatibility.json
     verify_public_release.py --tag v0.2.0          a specific tag
@@ -69,7 +69,7 @@ def check_sums_against_digests(sums, assets, templates, version, rep):
 
 
 def fetch(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "tbccl-maintenance"})
+    req = urllib.request.Request(url, headers={"User-Agent": "boltccl-maintenance"})
     with urllib.request.urlopen(req, timeout=120) as r:
         return r.read()
 
@@ -182,7 +182,7 @@ def main():
         else:
             check_sums_against_digests(sums, assets, templates, version, rep)
     if args.download and sums:
-        workdir = args.dir or tempfile.mkdtemp(prefix="tbccl-verify-")
+        workdir = args.dir or tempfile.mkdtemp(prefix="boltccl-verify-")
         Path(workdir).mkdir(parents=True, exist_ok=True)
         download_and_verify(repo, release, sums, templates, version, workdir, rep)
         if not args.dir:

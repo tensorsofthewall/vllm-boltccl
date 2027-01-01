@@ -1,11 +1,11 @@
-"""vLLM GroupCoordinator-level smoke test (no model): world_size=2, PP=2, TP=1, through vllm-tbccl.
+"""vLLM GroupCoordinator-level smoke test (no model): world_size=2, PP=2, TP=1, through vllm-boltccl.
 
-Each rank picks its own platform (VLLM_TBCCL_PLATFORM=cuda|cpu), so one process can be a CUDA rank and the other a CPU rank.
+Each rank picks its own platform (VLLM_BOLTCCL_PLATFORM=cuda|cpu), so one process can be a CUDA rank and the other a CPU rank.
 Exercises every PP-path operation the vLLM 0.30.0 audit found: pp_group.send_tensor_dict / recv_tensor_dict, isend/irecv_tensor_dict,
 send/recv, broadcast_object (control path), both directions; verifies exact values and that every tensor moved through
-ProcessGroupTBCCL (op_stats) and no NCCL communicator exists.
+ProcessGroupBOLTCCL (op_stats) and no NCCL communicator exists.
 
-  rank 0: MASTER=<rank0 host:port> VLLM_TBCCL_ENABLE=1 RANK=0 python tbccl_group_smoke.py --init tcp://HOST:PORT
+  rank 0: MASTER=<rank0 host:port> VLLM_BOLTCCL_ENABLE=1 RANK=0 python boltccl_group_smoke.py --init tcp://HOST:PORT
   rank 1: ... RANK=1 ...
 """
 import argparse
@@ -16,14 +16,14 @@ import time
 import torch
 import torch.distributed as dist
 
-from vllm_tbccl._backend import op_stats, register_backend, reset_op_stats
+from vllm_boltccl._backend import op_stats, register_backend, reset_op_stats
 
 register_backend()
 from vllm.config import VllmConfig, set_current_vllm_config
 from vllm.distributed import parallel_state as ps
 from vllm.platforms import current_platform
 
-import vllm_tbccl.diagnostics as diag
+import vllm_boltccl.diagnostics as diag
 
 p = argparse.ArgumentParser()
 p.add_argument("--init", required=True)
@@ -43,7 +43,7 @@ with set_current_vllm_config(VllmConfig()):
     print(f"rank {rank}: platform={type(current_platform).__name__} device={dev} dist_backend={current_platform.dist_backend} "
           f"comm={type(pp.device_communicator).__name__} peer_device_type={getattr(pp.device_communicator, 'peer_device_type', None)} "
           f"custom_send_recv={pp.use_cpu_custom_send_recv} cpu_group_backend={dist.get_backend(pp.cpu_group)}", flush=True)
-    assert type(pp.device_communicator).__name__ == "TBCCLDeviceCommunicator"
+    assert type(pp.device_communicator).__name__ == "BOLTCCLDeviceCommunicator"
     assert not any("nccl" in k.lower() for k in type(pp.device_communicator).__dict__), "no NCCL objects"
     peer = 1 - rank
     reset_op_stats()
@@ -89,11 +89,11 @@ with set_current_vllm_config(VllmConfig()):
     assert obj == {"hello": 0}
     stats = op_stats()
     ops = {k: v["count"] for k, v in stats.items()}
-    tbccl_bytes = sum(v["bytes"] for v in stats.values())
-    print(f"rank {rank}: ProcessGroupTBCCL ops={ops} bytes={tbccl_bytes}", flush=True)
-    assert ops.get("send", 0) + ops.get("recv", 0) > 0, "no tensor went through ProcessGroupTBCCL"
+    boltccl_bytes = sum(v["bytes"] for v in stats.values())
+    print(f"rank {rank}: ProcessGroupBOLTCCL ops={ops} bytes={boltccl_bytes}", flush=True)
+    assert ops.get("send", 0) + ops.get("recv", 0) > 0, "no tensor went through ProcessGroupBOLTCCL"
     if a.out:
-        json.dump({"rank": rank, "results": results, "tbccl_ops": ops, "tbccl_bytes": tbccl_bytes, "events": ev},
+        json.dump({"rank": rank, "results": results, "boltccl_ops": ops, "boltccl_bytes": boltccl_bytes, "events": ev},
                   open(f"{a.out}.rank{rank}.json", "w"))
     ps.destroy_model_parallel()
     ps.destroy_distributed_environment()

@@ -1,4 +1,4 @@
-"""Lifecycle and failure behaviour of the vLLM pipeline groups over vllm-tbccl (GroupCoordinator level, two local processes)."""
+"""Lifecycle and failure behaviour of the vLLM pipeline groups over vllm-boltccl (GroupCoordinator level, two local processes)."""
 import pytest
 
 torch = pytest.importorskip("torch")
@@ -29,5 +29,5 @@ def test_peer_exit_surfaces_an_error_in_bounded_time(run_pair, platforms, mode):
 
 @pytest.mark.parametrize("platforms", PLATFORMS)
 def test_silent_peer_then_abort_unblocks_recv(run_pair, platforms):
-    for rc, out in run_pair("examples/tbccl_silent_peer.py", platforms, timeout=180):
+    for rc, out in run_pair("examples/boltccl_silent_peer.py", platforms, timeout=180):
         assert rc == 0, out[-2500:]

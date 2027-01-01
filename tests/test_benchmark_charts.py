@@ -1,7 +1,7 @@
 """The benchmark charts match the tables they are drawn from, and stay honest, valid and reproducible.
 
 No build, no network, no measurement: the test reads docs/benchmarks/chart-data.json, the committed fragments in docs/benchmarks/charts/ and the Markdown
-pages. The same file is used by all four TBCCL repositories. It asserts no performance threshold; it only checks that a chart and its table agree.
+pages. The same file is used by all four BoltCCL repositories. It asserts no performance threshold; it only checks that a chart and its table agree.
 """
 import copy
 import json
@@ -225,7 +225,7 @@ class XAxis(unittest.TestCase):
 
     @staticmethod
     def tick_positions(chart):
-        svg = ET.fromstring(re.search(r"<svg\b.*?</svg>", bc.render(chart, "tbccl"), re.S).group(0))
+        svg = ET.fromstring(re.search(r"<svg\b.*?</svg>", bc.render(chart, "boltccl"), re.S).group(0))
         return [float(t.get("x")) for t in svg.iter(f"{SVG}text") if t.get("class") == "tb-chart-tick" and t.get("text-anchor") == "middle"]
 
     def test_scale_must_be_stated_and_valid(self):
@@ -236,14 +236,14 @@ class XAxis(unittest.TestCase):
             else:
                 c["x_scale"] = bad
             with self.assertRaisesRegex(bc.ChartDataError, "x_scale"):
-                bc.validate({"schema": bc.SCHEMA, "accent": "tbccl", "provenance": "p", "charts": [c]})
+                bc.validate({"schema": bc.SCHEMA, "accent": "boltccl", "provenance": "p", "charts": [c]})
 
     def test_log_axis_rejects_zero_and_linear_accepts_it(self):
         ok = synthetic("linear", (0, 2, 4))
-        bc.validate({"schema": bc.SCHEMA, "accent": "tbccl", "provenance": "p", "charts": [ok]})
+        bc.validate({"schema": bc.SCHEMA, "accent": "boltccl", "provenance": "p", "charts": [ok]})
         bad = synthetic("log", (0, 2, 4))
         with self.assertRaises(bc.ChartDataError):
-            bc.validate({"schema": bc.SCHEMA, "accent": "tbccl", "provenance": "p", "charts": [bad]})
+            bc.validate({"schema": bc.SCHEMA, "accent": "boltccl", "provenance": "p", "charts": [bad]})
 
     def test_linear_ticks_are_evenly_proportional(self):
         pos = self.tick_positions(synthetic("linear"))
@@ -259,8 +259,8 @@ class XAxis(unittest.TestCase):
             self.assertAlmostEqual((p - pos[0]) / (pos[-1] - pos[0]), math.log2(x / xs[0]) / math.log2(xs[-1] / xs[0]), places=2)
 
     def test_the_label_says_logarithmic_only_for_a_log_axis(self):
-        self.assertIn("X (logarithmic)", bc.render(synthetic("log"), "tbccl"))
-        self.assertNotIn("X (logarithmic)", bc.render(synthetic("linear"), "tbccl"))
+        self.assertIn("X (logarithmic)", bc.render(synthetic("log"), "boltccl"))
+        self.assertNotIn("X (logarithmic)", bc.render(synthetic("linear"), "boltccl"))
 
     def test_the_published_charts_use_the_scale_their_x_variable_needs(self):
         for c in DATA["charts"]:
@@ -422,7 +422,7 @@ class Contrast(unittest.TestCase):
     def test_text_tokens_are_furos_own(self):
         rules = CSS[CSS.index("/* Benchmark charts"):]
         for token in set(re.findall(r"var\((--[a-z-]+)", rules)):
-            self.assertRegex(token, r"^--(color-|tb-|tbccl-|font-stack)", token)
+            self.assertRegex(token, r"^--(color-|tb-|boltccl-|font-stack)", token)
 
 
 if __name__ == "__main__":

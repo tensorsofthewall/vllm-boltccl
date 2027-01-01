@@ -1,12 +1,12 @@
 """Inspect a built vllm-boltccl wheel or sdist WITHOUT importing it: required members, metadata, the compiled extension's dynamic dependencies and runtime search path.
 
-    python tools/inspect_wheel.py dist/vllm_tbccl-*.whl|dist/vllm_tbccl-*.tar.gz [--json OUT] [--allow-local-platform]
+    python tools/inspect_wheel.py dist/vllm_boltccl-*.whl|dist/vllm_boltccl-*.tar.gz [--json OUT] [--allow-local-platform]
 
 Fails (exit 1) on: a missing module / compiled extension / metadata / licence, a wheel tag that is not valid for publication (Linux: manylinux_*, never a bare linux_*;
-macOS: macosx_*_arm64) or does not match the running platform, a version that disagrees with vllm_tbccl/_version.py, development files or build-machine paths in any member,
+macOS: macosx_*_arm64) or does not match the running platform, a version that disagrees with vllm_boltccl/_version.py, development files or build-machine paths in any member,
 an extension that references the build
 directory (absolute RUNPATH/RPATH entries outside system library directories, or an absolute install name), or metadata that does not pin the torch series.
-It also fails on a run-time dependency on libtbccl, on the TBCCL C ABI missing from the extension (it is statically linked), on any dependency on torch-boltccl or exo-boltccl
+It also fails on a run-time dependency on libboltccl, on the BoltCCL C ABI missing from the extension (it is statically linked), on any dependency on torch-boltccl or exo-boltccl
 (metadata or binary), and on a missing Metal-pairing patch. The sdist is checked for the sources of the native module and the patches.
 What the wheel needs at run time is printed: the shared libraries the extension asks the loader for, and where it may look for them.
 """
@@ -20,9 +20,9 @@ import tarfile
 import tempfile
 import zipfile
 
-PATCH = "vllm_tbccl/patches/vllm-metal-0001-pluggable-pp-transport.patch"
-REQUIRED = ["vllm_tbccl/__init__.py", "vllm_tbccl/_backend.py", "vllm_tbccl/patches/__init__.py", "vllm_tbccl/patches/__main__.py", "vllm_tbccl/patches/0001-generic-heterogeneous-hooks.patch", PATCH]
-ADAPTERS = ("torch-boltccl", "torch_tbccl", "exo-boltccl", "exo_tbccl")
+PATCH = "vllm_boltccl/patches/vllm-metal-0001-pluggable-pp-transport.patch"
+REQUIRED = ["vllm_boltccl/__init__.py", "vllm_boltccl/_backend.py", "vllm_boltccl/patches/__init__.py", "vllm_boltccl/patches/__main__.py", "vllm_boltccl/patches/0001-generic-heterogeneous-hooks.patch", PATCH]
+ADAPTERS = ("torch-boltccl", "torch_boltccl", "exo-boltccl", "exo_boltccl")
 SYSTEM_DIRS = ("/usr/lib", "/usr/lib64", "/lib", "/lib64", "/usr/local/cuda", "/opt/cuda", "/usr/local/lib")
 
 
@@ -61,7 +61,7 @@ def inspect_sdist(path, problems, report):
     names = [m.name for m in t.getmembers() if m.isfile()]
     report["members"] = names
     top = names[0].split("/")[0] if names else ""
-    prefix = "vllm_boltccl-" if top.startswith("vllm_boltccl-") else "vllm_tbccl-"
+    prefix = "vllm_boltccl-" if top.startswith("vllm_boltccl-") else "vllm_boltccl-"
     version = top[len(prefix):] if top.startswith(prefix) else None
     for m in ["PKG-INFO", "LICENSE", "pyproject.toml", "README.md", "setup.py", "compatibility.json", "csrc/bindings.cpp", "csrc/process_group.cpp"] + REQUIRED:
         if f"{top}/{m}" not in names:
@@ -71,7 +71,7 @@ def inspect_sdist(path, problems, report):
         if any(x in r.lower().replace("_", "-") for x in ("torch-boltccl", "exo-boltccl")):
             problems.append(f"the sdist requires another adapter: {r}")
     meta_ver = re.search(r"^Version: (.+)$", pkg, re.M)
-    src = re.search(r'__version__ = "([^"]+)"', t.extractfile(f"{top}/vllm_tbccl/__init__.py").read().decode()) if f"{top}/vllm_tbccl/__init__.py" in names else None
+    src = re.search(r'__version__ = "([^"]+)"', t.extractfile(f"{top}/vllm_boltccl/__init__.py").read().decode()) if f"{top}/vllm_boltccl/__init__.py" in names else None
     if not (meta_ver and src and meta_ver.group(1) == src.group(1) == version):
         problems.append(f"version mismatch: file name {version}, PKG-INFO {meta_ver.group(1) if meta_ver else None}, __init__ {src.group(1) if src else None}")
     for n in names:
@@ -105,9 +105,9 @@ def main():
     for m in REQUIRED:
         if m not in names:
             problems.append(f"missing module {m}")
-    exts = [n for n in names if re.match(r"vllm_tbccl/_C\..*\.(so|pyd)$", n)]
+    exts = [n for n in names if re.match(r"vllm_boltccl/_C\..*\.(so|pyd)$", n)]
     if len(exts) != 1:
-        problems.append(f"expected exactly one compiled extension vllm_tbccl/_C.*, found {exts}")
+        problems.append(f"expected exactly one compiled extension vllm_boltccl/_C.*, found {exts}")
     meta = next((n for n in names if n.endswith(".dist-info/METADATA")), None)
     if meta is None:
         problems.append("missing METADATA")
@@ -138,9 +138,9 @@ def main():
     if not any(re.fullmatch(r".*\.dist-info/licenses/LICENSE", n) or re.fullmatch(r".*\.dist-info/LICENSE", n) for n in names):
         problems.append("the licence file is not in the wheel")
     ver_in_name = os.path.basename(a.wheel).split("-")[1]
-    ver_src = re.search(r'__version__ = "([^"]+)"', z.read("vllm_tbccl/__init__.py").decode()) if "vllm_tbccl/__init__.py" in names else None
+    ver_src = re.search(r'__version__ = "([^"]+)"', z.read("vllm_boltccl/__init__.py").decode()) if "vllm_boltccl/__init__.py" in names else None
     if not ver_src or ver_src.group(1) != ver_in_name:
-        problems.append(f"wheel version {ver_in_name} != vllm_tbccl/__init__.py {ver_src.group(1) if ver_src else None}")
+        problems.append(f"wheel version {ver_in_name} != vllm_boltccl/__init__.py {ver_src.group(1) if ver_src else None}")
     for n in names:
         if re.match(r"(tests|tools|docs|examples|scripts|benchmarks|csrc|\.github)/", n) or n.endswith((".pyc", ".o", ".a", ".cpp", ".hpp")):
             problems.append(f"development file in the wheel: {n}")
@@ -157,16 +157,16 @@ def main():
             so = os.path.join(d, exts[0])
             needed, rpaths, ident = dynamic_info(so)
             report["needed"], report["search_paths"], report["install_names"] = needed, rpaths, ident
-            # TBCCL is linked statically: no dependency on a libtbccl at run time. Metal/Foundation/libobjc (system frameworks) belong to the macOS MPS adapter only.
-            tbccl_deps = [n for n in needed if "tbccl" in os.path.basename(n)]
+            # BoltCCL is linked statically: no dependency on a libboltccl at run time. Metal/Foundation/libobjc (system frameworks) belong to the macOS MPS adapter only.
+            boltccl_deps = [n for n in needed if "boltccl" in os.path.basename(n)]
             blob0 = open(so, "rb").read()
-            for sym in (b"torch_tbccl", b"exo_tbccl"):
+            for sym in (b"torch_boltccl", b"exo_boltccl"):
                 if sym in blob0:
                     problems.append(f"the extension references {sym.decode()}")
-            if b"tbcclSend" not in blob0:
-                problems.append("the extension does not contain the statically linked TBCCL C ABI (tbcclSend)")
-            if tbccl_deps:
-                problems.append(f"the extension depends on a shared libtbccl at run time: {tbccl_deps}")
+            if b"boltcclSend" not in blob0:
+                problems.append("the extension does not contain the statically linked BoltCCL C ABI (boltcclSend)")
+            if boltccl_deps:
+                problems.append(f"the extension depends on a shared libboltccl at run time: {boltccl_deps}")
             if sys.platform == "darwin":
                 # PyTorch's own libraries are found through the rpath of the installed torch package and must never be vendored into this wheel; everything else must be a system library
                 allowed = re.compile(r"^(/System/Library/|/usr/lib/|@rpath/(libtorch|libtorch_cpu|libtorch_python|libc10)\.dylib$)")

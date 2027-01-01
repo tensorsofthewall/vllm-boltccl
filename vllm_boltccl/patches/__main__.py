@@ -5,7 +5,7 @@ from . import directory, names, path
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(prog="python -m vllm_tbccl.patches", description="Locate the patch files shipped with vllm-tbccl.")
+    ap = argparse.ArgumentParser(prog="python -m vllm_boltccl.patches", description="Locate the patch files shipped with vllm-boltccl.")
     ap.add_argument("--list", action="store_true", help="print the patch names")
     ap.add_argument("--path", nargs="?", const="", metavar="NAME", help="print the patch directory, or the path of the named patch")
     a = ap.parse_args(argv)

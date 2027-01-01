@@ -1,4 +1,4 @@
-"""A collective refused by one rank on its own arguments aborts the group on every rank (libtbccl's contract for a rejected collective, kept by this adapter
+"""A collective refused by one rank on its own arguments aborts the group on every rank (libboltccl's contract for a rejected collective, kept by this adapter
 for refusals it makes itself), for two, three and four ranks, whichever rank refuses. No vLLM is needed: the c10d backend is exercised directly."""
 import os
 import socket
@@ -8,7 +8,7 @@ import sys
 import pytest
 
 pytest.importorskip("torch")
-pytest.importorskip("vllm_tbccl._C")
+pytest.importorskip("vllm_boltccl._C")
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -23,7 +23,7 @@ def _run(script, world, extra, timeout=120):
     procs = []
     for rank in range(world):
         env = dict(os.environ, MASTER_ADDR="127.0.0.1", MASTER_PORT=str(master), RANK=str(rank), WORLD_SIZE=str(world),
-                   TBCCL_LOCAL_ENDPOINT="127.0.0.1:0", OMP_NUM_THREADS="2", **extra)
+                   BOLTCCL_LOCAL_ENDPOINT="127.0.0.1:0", OMP_NUM_THREADS="2", **extra)
         env.pop("CUDA_VISIBLE_DEVICES", None)
         procs.append(subprocess.Popen([sys.executable, os.path.join(HERE, script)], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True))
     for rank, p in enumerate(procs):
@@ -57,6 +57,6 @@ def test_all_ranks_zero_elements_is_valid(op, world):
 @pytest.mark.parametrize("op", ["allreduce", "broadcast", "allgather"])
 @pytest.mark.parametrize("world,empty", [(3, 0), (3, 2), (4, 1)])
 def test_zero_elements_on_one_rank_fails_every_rank(op, world, empty):
-    """From three ranks up libtbccl judges the descriptors, so a rank that passes zero elements while its peers pass some fails every rank. With two ranks
-    libtbccl carries no descriptor and cannot see any count disagreement (docs/concepts/collectives.md): a core limit, not exercised here."""
+    """From three ranks up libboltccl judges the descriptors, so a rank that passes zero elements while its peers pass some fails every rank. With two ranks
+    libboltccl carries no descriptor and cannot see any count disagreement (docs/concepts/collectives.md): a core limit, not exercised here."""
     _run("_worker_zero.py", world, {"OP": op, "MODE": "one", "EMPTY": str(empty)})

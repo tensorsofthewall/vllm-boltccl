@@ -39,5 +39,5 @@ def codec_for(architectures) -> BoundaryCodec:
         if c.architectures & set(architectures or ()):
             return c
     raise NotImplementedError(
-        f"vllm-tbccl: no proven CUDA/CPU<->Metal boundary codec for architectures {list(architectures or [])}; "
+        f"vllm-boltccl: no proven CUDA/CPU<->Metal boundary codec for architectures {list(architectures or [])}; "
         f"supported: {sorted(a for c in _CODECS for a in c.architectures)}")

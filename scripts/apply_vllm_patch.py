@@ -1,4 +1,4 @@
-"""Apply the generic vLLM 0.30.0 hooks vllm-tbccl needs (idempotent; plain-text replacements on the installed package).
+"""Apply the generic vLLM 0.30.0 hooks vllm-boltccl needs (idempotent; plain-text replacements on the installed package).
 
 1. parallel_state.py: GroupCoordinator's CPU/control group backend comes from VLLM_CPU_GROUP_BACKEND (default "gloo" = unchanged).
    PyTorch's gloo does not rendezvous between the Linux and macOS builds, so a Linux<->macOS world cannot use it.
@@ -8,7 +8,7 @@
 3. v1/worker/gpu_model_runner.py: sync_and_gather_intermediate_tensors() asserted a persistent intermediate-tensor buffer that is only
    created inside _dummy_run(). The CPU model runner skips profile_run()/warm-up under --enforce-eager, so a non-first pipeline stage on
    CPU crashed on its first batch. Allocate it lazily (same call _dummy_run uses).
-See docs/vllm_api_audit.md and vllm_tbccl/patches/*.patch.
+See docs/vllm_api_audit.md and vllm_boltccl/patches/*.patch.
 """
 import pathlib
 import sys

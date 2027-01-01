@@ -1,8 +1,8 @@
-"""Shutdown behaviour of the TBCCL groups under vLLM's GroupCoordinator, graceful and interrupted cases kept apart (two local processes, no model).
+"""Shutdown behaviour of the BoltCCL groups under vLLM's GroupCoordinator, graceful and interrupted cases kept apart (two local processes, no model).
 
 Graceful (both ranks stop normally):
   --mode graceful          healthy exchange, shutdown_all() twice, then vLLM's own destroy: every group destroyed exactly once, record complete, a later operation fails fast
-  --mode graceful_hooks_off  the same with VLLM_TBCCL_SHUTDOWN_HOOKS=0: the explicit call still works, no automatic trigger is installed
+  --mode graceful_hooks_off  the same with VLLM_BOLTCCL_SHUTDOWN_HOOKS=0: the explicit call still works, no automatic trigger is installed
 Interrupted:
   --mode sigterm_idle      rank 0 gets SIGTERM from rank 1 while idle in Python (vLLM's handler style: raises SystemExit): the destroy starts from the signal, the record names it
   --mode sigterm_blocked   rank 0 gets SIGTERM while its main thread is blocked in a receive from a silent peer
@@ -19,14 +19,14 @@ import time
 
 import torch
 
-from vllm_tbccl._backend import register_backend
+from vllm_boltccl._backend import register_backend
 
 register_backend()
 from vllm.config import VllmConfig, set_current_vllm_config
 from vllm.distributed import parallel_state as ps
 from vllm.platforms import current_platform
 
-from vllm_tbccl import lifecycle
+from vllm_boltccl import lifecycle
 
 p = argparse.ArgumentParser()
 p.add_argument("--init", required=True)
@@ -98,7 +98,7 @@ def graceful():
 
 def graceful_hooks_off():
     assert not lifecycle.hooks_enabled()
-    assert not getattr(signal.signal, "_vllm_tbccl_wrapped", False)
+    assert not getattr(signal.signal, "_vllm_boltccl_wrapped", False)
     pp = init()
     exchange(pp)
     assert lifecycle.shutdown_all("explicit")["ok"]

@@ -4,17 +4,17 @@ Thank you for contributing. This document describes how to set up, test and subm
 
 ## Development setup
 
-You need Python 3.12 or 3.13, vLLM 0.31.0 (and vllm-metal 0.31.0 with the shipped transport patch for CUDA+Metal) and an installed BoltCCL package to build the native module against (`TBCCL_ROOT`), all in one environment with a single torch version. Use `uv`.
+You need Python 3.12 or 3.13, vLLM 0.31.0 (and vllm-metal 0.31.0 with the shipped transport patch for CUDA+Metal) and an installed BoltCCL package to build the native module against (`BOLTCCL_ROOT`), all in one environment with a single torch version. Use `uv`.
 
 ## Building and testing
 
 ```sh
 uv venv --python 3.13 .venv
-TBCCL_ROOT=<installed tbccl prefix> uv pip install --python .venv/bin/python --no-build-isolation --no-deps -e .
+BOLTCCL_ROOT=<installed boltccl prefix> uv pip install --python .venv/bin/python --no-build-isolation --no-deps -e .
 .venv/bin/python -m pytest -q tests
 ```
 
-Do not use `uv pip install --reinstall`, which rewrites torch. `VLLM_TBCCL_ENABLE=1` enables the plugin in a process.
+Do not use `uv pip install --reinstall`, which rewrites torch. `VLLM_BOLTCCL_ENABLE=1` enables the plugin in a process.
 
 Run `tests/` for any change. Metal tests skip on Linux. End-to-end and multi-host scripts need a local model (never download weights) and are opt-in; peer-failure tests are loopback only. Say in the pull request what you ran. `docs/development/testing.md` ("What needs what") lists which checks need which hardware, and `docs/development/code-map.md` points to the first files for each topic.
 
@@ -53,8 +53,8 @@ User-visible changes update the relevant documentation (`README.md` and `docs/`)
 
 ## Compatibility requirements
 
-- **Supported combinations:** vLLM versions are listed in `README.md` and enforced by `SUPPORTED_VLLM` in `vllm_tbccl/platform.py`. Adding one needs validation evidence.
-- **No in-place patches** to vLLM or vllm-metal; the vllm-metal change is a patch file under `vllm_tbccl/patches/`.
+- **Supported combinations:** vLLM versions are listed in `README.md` and enforced by `SUPPORTED_VLLM` in `vllm_boltccl/platform.py`. Adding one needs validation evidence.
+- **No in-place patches** to vLLM or vllm-metal; the vllm-metal change is a patch file under `vllm_boltccl/patches/`.
 - **Dependencies:** requires only `torch` and `vllm`; the BoltCCL runtime is bundled (statically linked). Never add torch-boltccl or another adapter as a dependency (`tests/test_independence.py`).
 
 ## AI-assisted contributions

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs INSIDE the manylinux_2_28 container: tools/ci/linux_wheel.sh <out-dir>
-# Expects /src/vllm-boltccl (this repository) and /src/tbccl (the TBCCL core at the commit being released against). Builds the CUDA 13 core archive, then builds
+# Expects /src/vllm-boltccl (this repository) and /src/boltccl (the BoltCCL core at the commit being released against). Builds the CUDA 13 core archive, then builds
 # the wheel twice per supported CPython (3.12 and 3.13) with the release recipe (build, auditwheel repair against manylinux_2_28, inspect) and compares the two; one wheel per CPython is left in <out-dir>.
 set -euo pipefail
 OUT=${1:?output directory}
@@ -13,10 +13,10 @@ dnf config-manager --add-repo https://developer.download.nvidia.com/compute/cuda
 dnf install -y -q cuda-nvcc-13-0-13.0.88-1 cuda-cudart-devel-13-0-13.0.96-1 cuda-driver-devel-13-0-13.0.96-1
 export PATH=/usr/local/cuda-13.0/bin:$PATH
 mkdir -p "$OUT/inputs" /w
-(cd "$SRC/tbccl" && scripts/package_native.sh --cuda --out /w/core)
-cp /w/core/tbccl-*.tar.gz "$OUT/inputs/"
-mkdir -p /w/pfx && tar -xzf /w/core/tbccl-*.tar.gz -C /w/pfx
-export TBCCL_ROOT=$(ls -d /w/pfx/tbccl-*)
+(cd "$SRC/boltccl" && scripts/package_native.sh --cuda --out /w/core)
+cp /w/core/boltccl-*.tar.gz "$OUT/inputs/"
+mkdir -p /w/pfx && tar -xzf /w/core/boltccl-*.tar.gz -C /w/pfx
+export BOLTCCL_ROOT=$(ls -d /w/pfx/boltccl-*)
 : > "$OUT/reproducibility.txt"; : > "$OUT/build-environment.txt"
 for PYTAG in cp312-cp312 cp313-cp313; do
     PYBIN=/opt/python/$PYTAG/bin

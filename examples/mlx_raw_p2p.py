@@ -1,7 +1,7 @@
 """Raw P2P between a CUDA torch tensor (Linux) and an MLX Metal array (Mac) through the MLX->torch zero-copy CPU alias and
-ProcessGroupTBCCL. Rank roles: the rank whose platform has CUDA uses torch CUDA tensors; the other rank uses MLX arrays.
+ProcessGroupBOLTCCL. Rank roles: the rank whose platform has CUDA uses torch CUDA tensors; the other rank uses MLX arrays.
 
-Run one process per host with the usual MASTER_ADDR/MASTER_PORT/RANK/WORLD_SIZE and TBCCL_LOCAL_ENDPOINT=<ip>:0.
+Run one process per host with the usual MASTER_ADDR/MASTER_PORT/RANK/WORLD_SIZE and BOLTCCL_LOCAL_ENDPOINT=<ip>:0.
 Checks (all exact): Linux->Mac recv into an MLX array then a Metal op consumes it; Mac->Linux MLX-computed array sent from its alias.
 """
 import argparse
@@ -14,16 +14,16 @@ import time
 import torch
 import torch.distributed as dist
 
-from vllm_tbccl._backend import register_backend
+from vllm_boltccl._backend import register_backend
 
-register_backend()  # the bundled "tbccl" c10d backend
+register_backend()  # the bundled "boltccl" c10d backend
 
 p = argparse.ArgumentParser()
 p.add_argument("--sizes", default="2304,25344,1048576", help="bytes")
 p.add_argument("--dtypes", default="float32,float16")
 a = p.parse_args()
 
-dist.init_process_group("tbccl", timeout=datetime.timedelta(seconds=60))
+dist.init_process_group("boltccl", timeout=datetime.timedelta(seconds=60))
 rank = dist.get_rank()
 is_cuda = torch.cuda.is_available() and os.environ.get("RAW_P2P_SIDE", "cuda") == "cuda"
 TD = {"float32": torch.float32, "float16": torch.float16}

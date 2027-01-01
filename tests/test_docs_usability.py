@@ -1,6 +1,6 @@
 """The onboarding, troubleshooting and contributor pages keep the structure that makes them usable, and the commands they name still exist.
 
-Static checks of docs/ and the repository tree; no build, no network, no download, no hardware. The same file is used by all four TBCCL repositories.
+Static checks of docs/ and the repository tree; no build, no network, no download, no hardware. The same file is used by all four BoltCCL repositories.
 """
 import re
 import sys
@@ -114,7 +114,7 @@ class Troubleshooting(unittest.TestCase):
         owner = section(read(self.PAGE), "Which layer owns the error").lower()
         for layer in ("operating system", "network configuration", "external dependencies"):
             self.assertIn(layer, owner)
-        self.assertRegex(owner, r"native tbccl")
+        self.assertRegex(owner, r"native boltccl")
 
     def test_checks_say_not_to_change_settings(self):
         t = read(self.PAGE)
@@ -206,30 +206,30 @@ class Onboarding(unittest.TestCase):
 
     def test_immutable_tags_and_pins_are_unchanged(self):
         facts = {
-            "exo-tbccl": ["tbccl-integration-v2", "tbccl-integration-v1", "d1497b28b89618172d273e70e9ac7992811635f5", "0.3.0", "0.3.1"],
+            "exo-boltccl": ["tbccl-integration-v2", "tbccl-integration-v1", "d1497b28b89618172d273e70e9ac7992811635f5", "0.3.0", "0.3.1"],
             "vllm-boltccl": ["v0.31.0-tbccl1", "fa4f934586bc27ac974a54183237594d1dc28fc5", "0.31.0"],
-            "torch-tbccl": ["--no-deps", "2.13.0", "cu130"],
-            "boltccl": ["tbccl-0.6.1-linux-x86_64.tar.gz", "SHA256SUMS", "TBCCL::tbccl_c"],
+            "torch-boltccl": ["--no-deps", "2.13.0", "cu130"],
+            "boltccl": ["tbccl-0.6.1-linux-x86_64.tar.gz", "SHA256SUMS", "BoltCCL::boltccl_c"],
         }
         text = read("getting-started/install.md")
         for fact in facts[SITE]:
             self.assertIn(fact, text, f"{SITE}: install.md no longer states {fact!r}")
 
     def test_exo_keeps_the_two_integration_paths_distinct(self):
-        if SITE != "exo-tbccl":
+        if SITE != "exo-boltccl":
             self.skipTest("exo only")
         t = read("getting-started/install.md")
         self.assertRegex(t, r"`tbccl-integration-v2`[^\n]*\*\*0\.3\.0\*\*")
         self.assertRegex(t, r"`tbccl-integration-v1`[^\n]*\*\*0\.3\.1\*\*")
         ladder = read("guides/verify-active.md")
         self.assertIn("discovery", section(ladder, "The verification order").lower())
-        self.assertRegex(section(ladder, "The verification order"), r"(?s)Exo.*IPv6.*TBCCL.*IPv4|IPv6 link-local multicast, the second IPv4 TCP")
+        self.assertRegex(section(ladder, "The verification order"), r"(?s)Exo.*IPv6.*BoltCCL.*IPv4|IPv6 link-local multicast, the second IPv4 TCP")
 
     def test_vllm_keeps_the_pairings_distinct(self):
         if SITE != "vllm-boltccl":
             self.skipTest("vllm only")
         t = section(read("getting-started/install.md"), "Which pairing do I need?")
-        for fact in ("CUDA and CPU", "CUDA and Metal", "v0.31.0-tbccl1", "VLLM_TBCCL_BACKEND"):
+        for fact in ("CUDA and CPU", "CUDA and Metal", "v0.31.0-tbccl1", "VLLM_BOLTCCL_BACKEND"):
             self.assertIn(fact, t)
         q = read("getting-started/quickstart.md")
         self.assertIn("must be equal", section(q, "Settings that must agree, and those that must differ"))
@@ -261,7 +261,7 @@ class Contributors(unittest.TestCase):
     def test_testing_page_says_what_hardware_each_tier_needs(self):
         t = section(read("development/testing.md"), "What needs what")
         self.assertRegex(t, r"(?i)do not need a gpu")
-        for tier in ("Documentation only", "Physical link" if SITE != "exo-tbccl" else "Two hosts"):
+        for tier in ("Documentation only", "Physical link" if SITE != "exo-boltccl" else "Two hosts"):
             self.assertIn(tier, t)
         self.assertIn("check_doc_commands.py", t)
 

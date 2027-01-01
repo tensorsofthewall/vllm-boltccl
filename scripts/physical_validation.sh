@@ -1,13 +1,13 @@
 #!/bin/bash
 . "$(dirname "$0")/_hosts.sh"; : "${MAC_DIR:?set MAC_DIR (the adapter checkout on the Mac)}"
-# the vLLM 0.31 alignment work physical session over the Thunderbolt link: real vLLM 0.31.0 serving engine, PP=2/TP=1, Linux CUDA stage + Mac CPU stage, unpatched vLLM + vllm-tbccl.
+# the vLLM 0.31 alignment work physical session over the Thunderbolt link: real vLLM 0.31.0 serving engine, PP=2/TP=1, Linux CUDA stage + Mac CPU stage, unpatched vLLM + vllm-boltccl.
 #   physical_validation.sh <A|B> <tag> [trace]      A = Linux first (API on Linux), B = Mac first (API on the Mac)
 # Phases (AER read after each): short, medium, sequential, concurrent(12), cancel, shutdown. Stops at the first failed phase or when the operator-set AER gate trips:
 #   stop on any new nonfatal/fatal or interface change, or more than ${MAX_NEW_TIMEOUT:-0} new correctable Timeouts since the session start.
 ORI=$1; TAG=$2; TRACE=$3; R=$(cd "$(dirname "$0")/.." && pwd); cd $R; D=results/physical/$TAG; mkdir -p $D
 PY=${VENV:-$R/.venv-vllm031/bin/python}; MODEL=$HOME/models/Qwen3-0.6B
 [ $ORI = A ] && { ORDER=linuxfirst; API=http://$LINUX_IP:8170; } || { ORDER=macfirst; API=http://$MAC_IP:8170; }
-EXTRA="VLLM_USE_V2_MODEL_RUNNER=0"; [ "$TRACE" = trace ] && EXTRA="$EXTRA VLLM_TBCCL_TRACE=1 VLLM_TBCCL_TRACE_FILE=results/${TAG}_trace"
+EXTRA="VLLM_USE_V2_MODEL_RUNNER=0"; [ "$TRACE" = trace ] && EXTRA="$EXTRA VLLM_BOLTCCL_TRACE=1 VLLM_BOLTCCL_TRACE_FILE=results/${TAG}_trace"
 aer_val() { sed -n "s/.*$1=\([0-9]*\).*/\1/p" <<< "$2"; }
 START=$(scripts/aer_snapshot.sh); echo "start: $START" | tee $D/aer.txt
 gate() {  # $1 = label

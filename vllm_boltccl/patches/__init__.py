@@ -1,10 +1,10 @@
-"""The patch files that ship with vllm-tbccl, discoverable from an installed package.
+"""The patch files that ship with vllm-boltccl, discoverable from an installed package.
 
 The Metal pairing (a CUDA node and a Metal node, vLLM 0.30.0) needs ``vllm-metal-0001-pluggable-pp-transport.patch`` applied to a vllm-metal checkout::
 
-    git -C <vllm-metal checkout> am "$(python -m vllm_tbccl.patches --path vllm-metal-0001-pluggable-pp-transport.patch)"
+    git -C <vllm-metal checkout> am "$(python -m vllm_boltccl.patches --path vllm-metal-0001-pluggable-pp-transport.patch)"
 
-``python -m vllm_tbccl.patches --list`` prints the patch names, ``--path`` the directory and ``--path NAME`` the file.
+``python -m vllm_boltccl.patches --list`` prints the patch names, ``--path`` the directory and ``--path NAME`` the file.
 """
 import pathlib
 

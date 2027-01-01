@@ -1,7 +1,7 @@
-"""TP=2 communication probe: latency of the exact all-reduce / all-gather the audited Qwen3-0.6B TP=2 forward issues, over TBCCL.
+"""TP=2 communication probe: latency of the exact all-reduce / all-gather the audited Qwen3-0.6B TP=2 forward issues, over BoltCCL.
 
 Not a TP implementation. The audited per-forward collectives are bf16 SUM all-reduces of [T, 1024]
-(1 embedding + 2 per layer x 28 layers = 57) and one logits all-gather of [rows, 75968] -> [rows, 151936]. TBCCL has no bf16 reduction
+(1 embedding + 2 per layer x 28 layers = 57) and one logits all-gather of [rows, 75968] -> [rows, 151936]. BoltCCL has no bf16 reduction
 datatype yet, so this probe uses the SAME shapes in float32 (2x the bytes) over the existing, tested reduction path, and also the byte-exact
 bf16 payload through all_gather (byte-generic) -- enough to bound the communication cost of TP before any datatype work.
 
@@ -18,9 +18,9 @@ import time
 import torch
 import torch.distributed as dist
 
-from vllm_tbccl._backend import register_backend
+from vllm_boltccl._backend import register_backend
 
-register_backend()  # the bundled "tbccl" c10d backend
+register_backend()  # the bundled "boltccl" c10d backend
 
 p = argparse.ArgumentParser()
 p.add_argument("--device", default="cpu")
@@ -31,7 +31,7 @@ p.add_argument("--warmup", type=int, default=10)
 p.add_argument("--vocab-shard", type=int, default=75968)
 a = p.parse_args()
 rank = int(os.environ["RANK"])
-dist.init_process_group("tbccl", rank=rank, world_size=2)
+dist.init_process_group("boltccl", rank=rank, world_size=2)
 dev = torch.device(a.device)
 
 

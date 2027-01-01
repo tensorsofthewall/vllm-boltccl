@@ -5,5 +5,5 @@ vllm-boltccl is a plugin: vLLM loads it through the `vllm.platform_plugins` entr
 ```{toctree}
 :maxdepth: 1
 
-/autoapi/vllm_tbccl/index
+/autoapi/vllm_boltccl/index
 ```

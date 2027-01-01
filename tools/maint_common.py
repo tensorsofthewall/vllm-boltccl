@@ -1,4 +1,4 @@
-"""Shared helpers of the maintenance tooling. This file is kept identical in the four TBCCL release repositories.
+"""Shared helpers of the maintenance tooling. This file is kept identical in the four BoltCCL release repositories.
 
 Every maintenance script exits with one of the codes below, so a scheduled run says what kind of problem it found instead of only failing:
 
@@ -115,7 +115,7 @@ def ls_remote_head(repo, branch):
 
 def github_api(path, retries=2):
     """Parsed JSON of a GitHub REST path, or None for 404. Raises Network for anything that is not a definite answer."""
-    headers = {"Accept": "application/vnd.github+json", "User-Agent": "tbccl-maintenance"}
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "boltccl-maintenance"}
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     if token:
         headers["Authorization"] = f"Bearer {token}"
@@ -137,7 +137,7 @@ def github_api(path, retries=2):
 
 def http_status(url, timeout=30):
     """HTTP status of a GET, or raises Network."""
-    req = urllib.request.Request(url, headers={"User-Agent": "tbccl-maintenance"})
+    req = urllib.request.Request(url, headers={"User-Agent": "boltccl-maintenance"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.status
@@ -151,12 +151,12 @@ ECOSYSTEM_URL = "https://raw.githubusercontent.com/tensorsofthewall/boltccl/{ref
 
 
 def load_ecosystem(file=None, ref="main"):
-    """The canonical CURRENT-ecosystem record (tbccl release/ecosystem.json): a local file, or the given ref of tensorsofthewall/boltccl. Raises Network when unavailable."""
+    """The canonical CURRENT-ecosystem record (boltccl release/ecosystem.json): a local file, or the given ref of tensorsofthewall/boltccl. Raises Network when unavailable."""
     try:
         if file:
             with open(file) as f:
                 return json.load(f)
-        req = urllib.request.Request(ECOSYSTEM_URL.format(ref=ref), headers={"User-Agent": "tbccl-maintenance"})
+        req = urllib.request.Request(ECOSYSTEM_URL.format(ref=ref), headers={"User-Agent": "boltccl-maintenance"})
         with urllib.request.urlopen(req, timeout=30) as r:
             return json.load(r)
     except (OSError, ValueError) as e:

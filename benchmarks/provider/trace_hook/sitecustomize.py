@@ -1,7 +1,7 @@
-"""Diagnostic-only timing hook for the CUDA / CPU stage of a vLLM pipeline (the stage vllm-tbccl itself does not time). Active only when TBCCL_B5_TRACE_DIR is set.
+"""Diagnostic-only timing hook for the CUDA / CPU stage of a vLLM pipeline (the stage vllm-boltccl itself does not time). Active only when BOLTCCL_B5_TRACE_DIR is set.
 
 It wraps three methods when vLLM imports them, without modifying any package source, and appends same-process ``time.monotonic_ns()`` records to
-``$TBCCL_B5_TRACE_DIR/hook.<pid>.jsonl`` from a daemon thread (no I/O on the request path):
+``$BOLTCCL_B5_TRACE_DIR/hook.<pid>.jsonl`` from a daemon thread (no I/O on the request path):
 
   step      Worker.execute_model entry and exit, the number of scheduled tokens and requests of the step (a step with one token per request is a decode step)
   isend     GroupCoordinator.isend_tensor_dict submission (the call returning is NOT the transfer completing), bytes of the tensors handed over
@@ -16,7 +16,7 @@ import sys
 import threading
 import time
 
-_dir = os.environ.get("TBCCL_B5_TRACE_DIR")
+_dir = os.environ.get("BOLTCCL_B5_TRACE_DIR")
 if _dir:
     try:
         os.makedirs(_dir, exist_ok=True)

@@ -1,4 +1,4 @@
-// One persistent thread per process group: waits, in FIFO order, for each submitted TBCCL operation and completes (or fails) its c10 Future from C++.
+// One persistent thread per process group: waits, in FIFO order, for each submitted BoltCCL operation and completes (or fails) its c10 Future from C++.
 // It never touches the Python API and never destroys a WorkState: a tensor's last reference can be the one keeping its Python object alive, and dropping it
 // takes the GIL, which deadlocks against a caller that joins this thread while holding the GIL. Finished states are retired to a list that callers
 // drain (take_retired) and destroy on their own thread.
@@ -11,7 +11,7 @@
 #include <mutex>
 #include <thread>
 
-namespace vllm_tbccl
+namespace vllm_boltccl
 {
 
 class CompletionWorker
@@ -61,8 +61,8 @@ private:
             }
             std::string err;
             const auto rc = state->wait(&err);
-            if (rc != TBCCL_SUCCESS)
-                state->future->setError(std::make_exception_ptr(std::runtime_error("vllm-tbccl: " + state->op_name + " failed: " + err)));
+            if (rc != BOLTCCL_SUCCESS)
+                state->future->setError(std::make_exception_ptr(std::runtime_error("vllm-boltccl: " + state->op_name + " failed: " + err)));
             else
                 state->future->markCompleted(c10::IValue(state->tensors));
             std::lock_guard<std::mutex> lock(mutex_);
@@ -78,4 +78,4 @@ private:
     std::thread thread_;
 };
 
-} // namespace vllm_tbccl
+} // namespace vllm_boltccl

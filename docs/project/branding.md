@@ -13,7 +13,7 @@
 ```
 
 vllm-boltccl uses the BoltCCL Geometric Crossing mark next to its package name.
-In the name the hyphen is drawn as a small connector in the project's accent colour. The connector joins `vllm` and `tbccl`; it is part of the lettering, not a separate symbol.
+In the name the hyphen is drawn as a small connector in the project's accent colour. The connector joins `vllm` and `boltccl`; it is part of the lettering, not a separate symbol.
 
 The mark is shared by the BoltCCL projects and is never redrawn or recoloured. vllm-boltccl uses no logo, symbol or mascot of any other project.
 

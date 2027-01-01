@@ -1,4 +1,4 @@
-"""vllm_tbccl.wire reproduces vLLM's GroupCoordinator.send_object/recv_object byte for byte (pinned for the vLLM versions in SUPPORTED_VLLM)."""
+"""vllm_boltccl.wire reproduces vLLM's GroupCoordinator.send_object/recv_object byte for byte (pinned for the vLLM versions in SUPPORTED_VLLM)."""
 from collections import deque
 from types import SimpleNamespace
 
@@ -9,8 +9,8 @@ pytest.importorskip("vllm")
 import vllm  # noqa: E402
 from vllm.distributed.parallel_state import GroupCoordinator  # noqa: E402
 
-from vllm_tbccl import wire  # noqa: E402
-from vllm_tbccl.platform import SUPPORTED_VLLM  # noqa: E402
+from vllm_boltccl import wire  # noqa: E402
+from vllm_boltccl.platform import SUPPORTED_VLLM  # noqa: E402
 
 OBJECTS = [{"a": 1, "b": [1, 2, 3]}, ("x", None, 3.5), list(range(10_000))]
 

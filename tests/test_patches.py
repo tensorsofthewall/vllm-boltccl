@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-from vllm_tbccl import patches
+from vllm_boltccl import patches
 
 METAL = "vllm-metal-0001-pluggable-pp-transport.patch"
 
@@ -22,11 +22,11 @@ def test_unknown_patch_is_a_clear_error():
 
 
 def test_command_line_prints_paths():
-    out = subprocess.run([sys.executable, "-m", "vllm_tbccl.patches", "--path", METAL], capture_output=True, text=True, check=True).stdout.strip()
+    out = subprocess.run([sys.executable, "-m", "vllm_boltccl.patches", "--path", METAL], capture_output=True, text=True, check=True).stdout.strip()
     assert out == str(patches.path(METAL))
-    listing = subprocess.run([sys.executable, "-m", "vllm_tbccl.patches", "--list"], capture_output=True, text=True, check=True).stdout.split()
+    listing = subprocess.run([sys.executable, "-m", "vllm_boltccl.patches", "--list"], capture_output=True, text=True, check=True).stdout.split()
     assert METAL in listing
-    bad = subprocess.run([sys.executable, "-m", "vllm_tbccl.patches", "--path", "missing.patch"], capture_output=True, text=True)
+    bad = subprocess.run([sys.executable, "-m", "vllm_boltccl.patches", "--path", "missing.patch"], capture_output=True, text=True)
     assert bad.returncode == 1
 
 

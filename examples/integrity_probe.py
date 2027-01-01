@@ -1,6 +1,6 @@
-"""Bit-exact integrity probe of the exact payloads vLLM's pipeline moves (GroupCoordinator level, real vllm-tbccl communicator, no model).
+"""Bit-exact integrity probe of the exact payloads vLLM's pipeline moves (GroupCoordinator level, real vllm-boltccl communicator, no model).
 
-    rank 0: VLLM_TBCCL_ENABLE=1 VLLM_TBCCL_PLATFORM=cuda|cpu TBCCL_LOCAL_ENDPOINT=<ip>:0 python integrity_probe.py --init tcp://<rank0 ip>:<port> --rank 0
+    rank 0: VLLM_BOLTCCL_ENABLE=1 VLLM_BOLTCCL_PLATFORM=cuda|cpu BOLTCCL_LOCAL_ENDPOINT=<ip>:0 python integrity_probe.py --init tcp://<rank0 ip>:<port> --rank 0
     rank 1: ... --rank 1
 
 Patterns taken from the vLLM 0.31.0 runtime: IntermediateTensors dicts {hidden_states, residual} [num_tokens, hidden] in bf16 / fp16 / fp32 (decode = 1 token, prefill sizes, the 166-token
@@ -18,9 +18,9 @@ import time
 import torch
 import torch.distributed as dist
 
-from vllm_tbccl._backend import register_backend
+from vllm_boltccl._backend import register_backend
 
-register_backend()  # the bundled "tbccl" c10d backend
+register_backend()  # the bundled "boltccl" c10d backend
 from vllm.config import VllmConfig, set_current_vllm_config
 from vllm.distributed import parallel_state as ps
 from vllm.platforms import current_platform
@@ -62,7 +62,7 @@ with set_current_vllm_config(VllmConfig()):
     dev = pp.device
     print(f"rank {rank}: platform={type(current_platform).__name__} device={dev} cpu_group={dist.get_backend(pp.cpu_group)} device_group={dist.get_backend(pp.device_group)} "
           f"custom_send_recv={pp.use_cpu_custom_send_recv}", flush=True)
-    assert dist.get_backend(pp.cpu_group) == "tbccl" and dist.get_backend(pp.device_group) == "tbccl"
+    assert dist.get_backend(pp.cpu_group) == "boltccl" and dist.get_backend(pp.device_group) == "boltccl"
     stats = {"tensor_dict": 0, "tensor_dict_bad": 0, "isend": 0, "broadcast": 0, "broadcast_bad": 0, "object_bad": 0, "allreduce_bad": 0, "bytes": 0}
     first_bad = None
     iters = 0
@@ -113,7 +113,7 @@ with set_current_vllm_config(VllmConfig()):
         if not (g["empty"].numel() == 0 and int(g["scalar"].item()) == 5 and g["flag"] is True):
             stats["tensor_dict_bad"] += 1
     ev = []  # the bundled backend keeps no per-operation timeline
-    res = {"rank": rank, "device": str(dev), "stats": stats, "first_bad": first_bad, "tbccl_trace_events": len(ev)}
+    res = {"rank": rank, "device": str(dev), "stats": stats, "first_bad": first_bad, "boltccl_trace_events": len(ev)}
     print("RESULT", json.dumps(res), flush=True)
     if a.out:
         json.dump(res, open(f"{a.out}.rank{rank}.json", "w"))

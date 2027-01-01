@@ -1,14 +1,14 @@
-/* TBCCL documentation: the few rules Furo has no option for. Shared by the four TBCCL sites.
+/* BoltCCL documentation: the few rules Furo has no option for. Shared by the four BoltCCL sites.
    Colours come from Furo variables set in conf.py (a neutral foundation plus one project accent: --color-brand-primary), and from three
-   tokens defined there for these rules: --tbccl-border, --tbccl-stripe and --tbccl-tint. Nothing in this file names a project colour. */
+   tokens defined there for these rules: --boltccl-border, --boltccl-stripe and --boltccl-tint. Nothing in this file names a project colour. */
 
 :root {
-  --tbccl-radius: 6px;
-  --tbccl-mark: url("brand/tbccl-mark.svg");
+  --boltccl-radius: 6px;
+  --boltccl-mark: url("brand/boltccl-mark.svg");
 }
-body[data-theme="dark"] { --tbccl-mark: url("brand/tbccl-mark-white.svg"); }
+body[data-theme="dark"] { --boltccl-mark: url("brand/boltccl-mark-white.svg"); }
 @media (prefers-color-scheme: dark) {
-  body:not([data-theme="light"]) { --tbccl-mark: url("brand/tbccl-mark-white.svg"); }
+  body:not([data-theme="light"]) { --boltccl-mark: url("brand/boltccl-mark-white.svg"); }
 }
 
 /* Sidebar brand: the mark above the project name. */
@@ -31,7 +31,7 @@ label:focus-visible {
 }
 
 /* Furo removes the outline of the search field and marks focus with a thin line only; give the whole field a ring. */
-.sidebar-search-container:focus-within { outline: 2px solid var(--color-brand-primary); outline-offset: -2px; border-radius: var(--tbccl-radius); }
+.sidebar-search-container:focus-within { outline: 2px solid var(--color-brand-primary); outline-offset: -2px; border-radius: var(--boltccl-radius); }
 
 /* Links in running text. */
 article a.reference { text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
@@ -40,30 +40,30 @@ article a.reference:hover { text-decoration-thickness: 2px; }
 /* Headings. */
 article h1 { font-weight: 700; letter-spacing: -0.01em; }
 article h1::after { content: ""; display: block; width: 2.5rem; height: 3px; margin-top: 0.5rem; border-radius: 2px; background: var(--color-brand-primary); }
-article h2 { margin-top: 2.2rem; padding-bottom: 0.3rem; border-bottom: 1px solid var(--tbccl-border); }
+article h2 { margin-top: 2.2rem; padding-bottom: 0.3rem; border-bottom: 1px solid var(--boltccl-border); }
 
 /* Code. */
-div.highlight, .highlight pre { border-radius: var(--tbccl-radius); }
-div.highlight { border: 1px solid var(--tbccl-border); }
+div.highlight, .highlight pre { border-radius: var(--boltccl-radius); }
+div.highlight { border: 1px solid var(--boltccl-border); }
 code.literal { border-radius: 4px; }
 
 /* Tables. */
-table.docutils { border: 1px solid var(--tbccl-border); border-radius: var(--tbccl-radius); border-collapse: separate; border-spacing: 0; }
-table.docutils th { background: var(--tbccl-stripe); font-weight: 650; }
-table.docutils td, table.docutils th { border-color: var(--tbccl-border); }
-table.docutils tbody tr:nth-child(even) td { background: var(--tbccl-stripe); }
+table.docutils { border: 1px solid var(--boltccl-border); border-radius: var(--boltccl-radius); border-collapse: separate; border-spacing: 0; }
+table.docutils th { background: var(--boltccl-stripe); font-weight: 650; }
+table.docutils td, table.docutils th { border-color: var(--boltccl-border); }
+table.docutils tbody tr:nth-child(even) td { background: var(--boltccl-stripe); }
 .table-wrapper { -webkit-overflow-scrolling: touch; }
 
 /* Admonitions and the announcement bar. */
-div.admonition { border-radius: var(--tbccl-radius); box-shadow: none; border: 1px solid var(--tbccl-border); }
-article blockquote { background: var(--tbccl-tint); border-left-color: var(--color-brand-primary); }
+div.admonition { border-radius: var(--boltccl-radius); box-shadow: none; border: 1px solid var(--boltccl-border); }
+article blockquote { background: var(--boltccl-tint); border-left-color: var(--color-brand-primary); }
 .announcement a { color: var(--color-announcement-text); }
 
 /* Small screens. */
 @media (max-width: 82em) {
-  .mobile-header { border-bottom: 1px solid var(--tbccl-border); }
+  .mobile-header { border-bottom: 1px solid var(--boltccl-border); }
   .mobile-header .header-center a { display: inline-flex; align-items: center; gap: 0.5rem; }
-  .mobile-header .header-center a::before { content: ""; width: 1.9rem; height: 1.2rem; background: var(--tbccl-mark) center / contain no-repeat; }
+  .mobile-header .header-center a::before { content: ""; width: 1.9rem; height: 1.2rem; background: var(--boltccl-mark) center / contain no-repeat; }
 }
 @media (max-width: 44em) {
   article { font-size: 1rem; }
@@ -78,30 +78,30 @@ article blockquote { background: var(--tbccl-tint); border-left-color: var(--col
 /* Landing pages: hero, ecosystem navigation, cards, architecture figure. Colours come from conf.py tokens (--tb-accent-*, --tb-on-accent). */
 .tb-lead { font-size: 1.15rem; line-height: 1.55; max-width: 46rem; }
 article .tb-actions p { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.25rem 0 0.5rem; }
-article .tb-actions a.reference { padding: 0.55rem 1.1rem; border: 2px solid var(--color-brand-primary); border-radius: var(--tbccl-radius); font-weight: 600; text-decoration: none; }
+article .tb-actions a.reference { padding: 0.55rem 1.1rem; border: 2px solid var(--color-brand-primary); border-radius: var(--boltccl-radius); font-weight: 600; text-decoration: none; }
 article .tb-actions a.reference:first-child { background: var(--color-brand-primary); color: var(--tb-on-accent); }
 article .tb-actions a.reference:hover { text-decoration: underline; }
 
 .tb-eco { margin: 1.5rem 0; }
 .tb-eco ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
-.tb-eco li { margin: 0; border: 1px solid var(--tbccl-border); border-top: 3px solid var(--tb-card-accent); border-radius: var(--tbccl-radius); background: var(--tbccl-stripe); }
+.tb-eco li { margin: 0; border: 1px solid var(--boltccl-border); border-top: 3px solid var(--tb-card-accent); border-radius: var(--boltccl-radius); background: var(--boltccl-stripe); }
 .tb-eco li > a, .tb-eco li > span { display: block; height: 100%; padding: 0.6rem 0.75rem; color: inherit; text-decoration: none; }
 .tb-eco a:hover .tb-eco-name { text-decoration: underline; }
 .tb-eco-name { display: block; font-weight: 650; color: var(--color-foreground-primary); }
 .tb-eco-role { display: block; font-size: 0.85rem; color: var(--color-foreground-secondary); }
 .tb-eco-here { display: inline-block; margin-top: 0.25rem; font-size: 0.75rem; font-weight: 650; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-foreground-primary); }
-.tb-eco li[aria-current] { background: var(--tbccl-tint); }
+.tb-eco li[aria-current] { background: var(--boltccl-tint); }
 .tb-torch { --tb-card-accent: var(--tb-accent-torch); }
 .tb-vllm { --tb-card-accent: var(--tb-accent-vllm); }
 .tb-exo { --tb-card-accent: var(--tb-accent-exo); }
-.tb-tbccl { --tb-card-accent: var(--tb-accent-tbccl); }
+.tb-boltccl { --tb-card-accent: var(--tb-accent-boltccl); }
 
 .tb-cards { display: grid; grid-template-columns: 1fr; gap: 1rem; margin: 1.25rem 0; }
 @media (min-width: 44em) {
   .tb-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tb-cards > .tb-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
-article .tb-card.container { display: flex; flex-direction: column; border: 1px solid var(--tbccl-border); border-top: 3px solid var(--tb-card-accent, var(--color-brand-primary)); border-radius: var(--tbccl-radius); padding: 0.9rem 1rem; margin: 0; background: var(--tbccl-stripe); }
+article .tb-card.container { display: flex; flex-direction: column; border: 1px solid var(--boltccl-border); border-top: 3px solid var(--tb-card-accent, var(--color-brand-primary)); border-radius: var(--boltccl-radius); padding: 0.9rem 1rem; margin: 0; background: var(--boltccl-stripe); }
 .tb-card > :first-child, .tb-cols > .container > :first-child { margin-top: 0; }
 .tb-card > :last-child, .tb-cols > .container > :last-child { margin-bottom: 0; }
 .tb-card h3 { margin: 0 0 0.25rem; padding: 0; font-size: 1.1rem; }
@@ -111,7 +111,7 @@ article .tb-card.container { display: flex; flex-direction: column; border: 1px 
 .tb-figure { margin: 1.5rem 0; }
 .tb-figure svg { display: block; width: 100%; height: auto; }
 .tb-figure .tb-narrow { display: none; }
-.tb-figure .tb-box { fill: var(--tbccl-stripe); stroke: var(--tbccl-border); stroke-width: 1.5; }
+.tb-figure .tb-box { fill: var(--boltccl-stripe); stroke: var(--boltccl-border); stroke-width: 1.5; }
 .tb-figure .tb-bg { fill: var(--color-background-primary); }
 .tb-figure .tb-line { stroke: var(--color-foreground-muted); stroke-width: 1.5; fill: none; }
 .tb-figure .tb-arrow { fill: var(--color-foreground-muted); }
@@ -120,10 +120,10 @@ article .tb-card.container { display: flex; flex-direction: column; border: 1px 
 .tb-figure .tb-label { font-weight: 650; }
 .tb-figure figcaption { margin-top: 0.5rem; font-size: 0.9rem; color: var(--color-foreground-secondary); }
 
-article .tb-callout.container { border-left: 3px solid var(--color-brand-primary); padding: 0.25rem 1rem; background: var(--tbccl-tint); border-radius: 0 var(--tbccl-radius) var(--tbccl-radius) 0; }
+article .tb-callout.container { border-left: 3px solid var(--color-brand-primary); padding: 0.25rem 1rem; background: var(--boltccl-tint); border-radius: 0 var(--boltccl-radius) var(--boltccl-radius) 0; }
 .tb-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; }
 article .tb-cols { margin-bottom: 1.25rem; }
-article .tb-cols > .container { border: 1px solid var(--tbccl-border); border-radius: var(--tbccl-radius); padding: 0.25rem 1rem 0.5rem; margin: 0; }
+article .tb-cols > .container { border: 1px solid var(--boltccl-border); border-radius: var(--boltccl-radius); padding: 0.25rem 1rem 0.5rem; margin: 0; }
 .tb-cols ul { padding-left: 1.2rem; }
 
 @media (max-width: 44em) {
@@ -137,7 +137,7 @@ article .tb-cols > .container { border: 1px solid var(--tbccl-border); border-ra
 /* Benchmark charts: inline SVG that follows the page tokens, readable without scripts. */
 .tb-chart { margin: 1.5rem 0; }
 .tb-chart-title { font-weight: 650; margin: 0 0 0.5rem; }
-.tb-chart-scroll { overflow-x: auto; border: 1px solid var(--tbccl-border); border-radius: var(--tbccl-radius); background: var(--color-background-primary); padding: 0.5rem; }
+.tb-chart-scroll { overflow-x: auto; border: 1px solid var(--boltccl-border); border-radius: var(--boltccl-radius); background: var(--color-background-primary); padding: 0.5rem; }
 .tb-chart svg { display: block; width: 100%; min-width: 36rem; height: auto; }
 .tb-chart text { fill: var(--color-foreground-primary); font-family: var(--font-stack); font-size: 13px; }
 .tb-chart .tb-chart-heading { font-weight: 650; font-size: 14px; }
@@ -165,7 +165,7 @@ article .tb-cols > .container { border: 1px solid var(--tbccl-border); border-ra
   article table.tb-stack, .tb-stack tbody, .tb-stack tr, .tb-stack td { display: block; width: 100%; box-sizing: border-box; }
   article table.tb-stack { border: 0; margin: 1rem 0; }
   .tb-stack thead { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  table.docutils.tb-stack tbody tr { margin: 0 0 0.75rem; padding: 0.3rem 0; border: 1px solid var(--tbccl-border); border-radius: var(--tbccl-radius); background: var(--tbccl-stripe); }
+  table.docutils.tb-stack tbody tr { margin: 0 0 0.75rem; padding: 0.3rem 0; border: 1px solid var(--boltccl-border); border-radius: var(--boltccl-radius); background: var(--boltccl-stripe); }
   table.docutils.tb-stack tbody tr td { border: 0; padding: 0.3rem 0.8rem; background: none; overflow-wrap: anywhere; }
   .tb-stack td:first-child { font-weight: 650; }
   .tb-stack td:not(:first-child)::before, .tb-stack-steps td::before, .tb-stack-ladder td::before { display: block; margin-bottom: 0.1rem; font-size: 0.78rem; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-foreground-secondary); }

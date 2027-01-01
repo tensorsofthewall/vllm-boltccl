@@ -1,6 +1,6 @@
 """The README keeps the facts it owes its reader: lockup, links, release assets, versions, pins and entry points.
 
-Static; no network. The same file is used by all four TBCCL repositories (it is `test_readme.py` in the adapters).
+Static; no network. The same file is used by all four BoltCCL repositories (it is `test_readme.py` in the adapters).
 """
 import json
 import re
@@ -80,7 +80,7 @@ class ReadmeIntegrity(unittest.TestCase):
         self.expect(lambda t: re.sub(r"(releases/download/v)" + re.escape(v), r"\g<1>" + stale, t), "names v" + re.escape(stale))
 
     def test_an_unknown_asset_name_is_caught(self):
-        pat = r"\b((?:tbccl|boltccl|torch_boltccl|vllm_boltccl|exo_boltccl|torch_tbccl|vllm_tbccl|exo_tbccl)-\d+\.\d+\.\d+(?:rc\d+)?)-[\w.-]+\.(?:whl|tar\.gz)"
+        pat = r"\b((?:boltccl|boltccl|torch_boltccl|vllm_boltccl|exo_boltccl|torch_boltccl|vllm_boltccl|exo_boltccl)-\d+\.\d+\.\d+(?:rc\d+)?)-[\w.-]+\.(?:whl|tar\.gz)"
         m = re.search(pat, README)
         self.assertTrue(m, "the README names no release asset")
         self.expect(lambda t: t.replace(m.group(0), m.group(1) + "-plan9-surprise.whl", 1), "release_assets")
@@ -90,7 +90,7 @@ class ReadmeIntegrity(unittest.TestCase):
         self.expect(lambda t: t.replace(f"**{v}**", "**a release**"), "status line")
 
     def test_an_unrecorded_integration_tag_is_caught(self):
-        self.expect(lambda t: t + "\nSee tbccl-integration-v9 and v9.9.9-tbccl9.\n", "neither compatibility.json nor the compatibility page")
+        self.expect(lambda t: t + "\nSee boltccl-integration-v9 and v9.9.9-boltccl9.\n", "neither compatibility.json nor the compatibility page")
 
     def test_a_missing_entry_point_is_caught(self):
         token = cr.REQUIRED_TOKENS[COMPAT["project"]][0]
@@ -105,13 +105,13 @@ class ReadmeIntegrity(unittest.TestCase):
         self.expect(lambda t: t + "\nPhase B artwork, see .local/plans/x.md\n", "internal wording")
 
     def test_unknown_site_and_markdown_sources_are_caught(self):
-        self.expect(lambda t: t + "\nhttps://other-tbccl.tensorsofthewall.com/en/latest/x.html\n", "unknown documentation site")
+        self.expect(lambda t: t + "\nhttps://other-boltccl.tensorsofthewall.com/en/latest/x.html\n", "unknown documentation site")
         self.expect(lambda t: t + "\nhttps://boltccl.tensorsofthewall.com/en/latest/x.md\n", "Markdown source")
 
     def test_protocol_values_must_match_the_manifest(self):
         compat = json.loads(json.dumps(COMPAT))
         holder = compat.get("wire_protocol") and compat["wire_protocol"] or None
-        req = compat.get("requires_tbccl") or (compat.get("requires") or {}).get("tbccl") or {}
+        req = compat.get("requires_boltccl") or (compat.get("requires") or {}).get("boltccl") or {}
         if holder:
             holder["version"] = 9
         elif "wire_protocol" in req:

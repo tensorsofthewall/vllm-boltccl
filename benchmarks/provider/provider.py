@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Benchmark provider entry point for vllm-tbccl (TBCCL benchmark provider protocol 1).
+"""Benchmark provider entry point for vllm-boltccl (BoltCCL benchmark provider protocol 1).
 
     python provider.py describe     one JSON object on stdout: identity, protocol, workloads, requirements and what this environment provides
     python provider.py validate F   F is a JSON file with a workload configuration; prints {"ok": bool, "errors": [...]}
 
 Both operations are lightweight and self-contained: they import no framework, load no model, touch no device, start no server and open no network connection. They look
 framework packages up by metadata only. Logs go to stderr; stdout carries the JSON object and nothing else. The workload scripts in this directory are started by the
-TBCCL benchmark runner (``python -m benchmarks.suite``), which owns process supervision; run one directly for a standalone measurement (see the README in this directory).
+BoltCCL benchmark runner (``python -m benchmarks.suite``), which owns process supervision; run one directly for a standalone measurement (see the README in this directory).
 """
 from __future__ import annotations
 
@@ -18,22 +18,22 @@ import platform
 import sys
 
 PROTOCOL_VERSION = 1
-RESULT_SCHEMAS = ["tbccl-bench-result/1"]
-PROVIDER_ID = 'vllm-tbccl'
-DISTRIBUTION = 'vllm-tbccl'
+RESULT_SCHEMAS = ["boltccl-bench-result/1"]
+PROVIDER_ID = 'vllm-boltccl'
+DISTRIBUTION = 'vllm-boltccl'
 WORKLOADS = ['startup', 'correctness', 'latency', 'throughput', 'concurrency', 'pipeline', 'backend']
 PLATFORMS = ['linux', 'darwin']
 MEMORY_KINDS = ['host', 'cuda', 'metal']
 DEVICE_PAIRINGS = ['cpu-cuda', 'cuda-metal', 'single-node']
-REQUIRED_PACKAGES = [('vllm', 'vllm'), ('vllm_tbccl', 'vllm-tbccl'), ('torch', 'torch')]
-OPTIONAL_PACKAGES = [('psutil', 'psutil'), ('transformers', 'transformers'), ('vllm_metal', 'vllm-metal'), ('torch_tbccl', 'torch-tbccl')]
+REQUIRED_PACKAGES = [('vllm', 'vllm'), ('vllm_boltccl', 'vllm-boltccl'), ('torch', 'torch')]
+OPTIONAL_PACKAGES = [('psutil', 'psutil'), ('transformers', 'transformers'), ('vllm_metal', 'vllm-metal'), ('torch_boltccl', 'torch-boltccl')]
 REQUIRED_VERSIONS = {'python': '>=3.12,<3.14',
  'vllm': '0.31.0',
  'torch': '>=2.13,<2.14',
- 'vllm-tbccl': '>=0.2,<0.3',
+ 'vllm-boltccl': '>=0.2,<0.3',
  'vllm-metal': '0.31.0 (tensorsofthewall/vllm-metal fork, tag v0.31.0-tbccl1, for Metal stages)',
- 'libtbccl': {'c_abi': [1], 'wire_protocol': [4]}}
-RUNTIME_CAPABILITIES = ['vLLM OpenAI-compatible server with pipeline_parallel_size=2', 'VLLM_TBCCL_ENABLE=1 platform plugin', 'CUDA device for cuda stages', 'vllm-metal for metal stages']
+ 'libboltccl': {'c_abi': [1], 'wire_protocol': [4]}}
+RUNTIME_CAPABILITIES = ['vLLM OpenAI-compatible server with pipeline_parallel_size=2', 'VLLM_BOLTCCL_ENABLE=1 platform plugin', 'CUDA device for cuda stages', 'vllm-metal for metal stages']
 MODEL_CONFIGURATION = {'required': True,
  'note': 'a local model directory per host (executables.vllm_model_dir); the provider never downloads weights. Reference configuration: Qwen3-0.6B bf16, PP=2, TP=1'}
 CONFIGURATION_SCHEMA = {'type': 'object',
@@ -62,8 +62,8 @@ def _has_module(name):
 
 
 def native_modules():
-    """SHA-256 and size of each compiled extension the installed distribution ships (the TBCCL library bundled in an adapter wheel is linked into it), so a result names the exact binary that ran and
-    not the TBCCL checkout it was compared with. None when the distribution is not installed; the file contents are only read, never loaded."""
+    """SHA-256 and size of each compiled extension the installed distribution ships (the BoltCCL library bundled in an adapter wheel is linked into it), so a result names the exact binary that ran and
+    not the BoltCCL checkout it was compared with. None when the distribution is not installed; the file contents are only read, never loaded."""
     try:
         dist = importlib.metadata.distribution(DISTRIBUTION)
     except importlib.metadata.PackageNotFoundError:

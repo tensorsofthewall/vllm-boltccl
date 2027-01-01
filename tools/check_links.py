@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Link checker for the documentation of a TBCCL repository. This file is kept identical in the four TBCCL release repositories.
+"""Link checker for the documentation of a BoltCCL repository. This file is kept identical in the four BoltCCL release repositories.
 
     check_links.py             offline: every relative link in the Markdown files must point at a file that exists (blocking)
     check_links.py --online    additionally: the links to this project's GitHub ecosystem and documentation hosts must resolve; other external links are retried

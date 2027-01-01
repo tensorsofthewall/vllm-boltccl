@@ -11,12 +11,12 @@ vllm-boltccl is an out-of-tree [vLLM](https://github.com/vllm-project/vllm) plat
 
 > **Status:** **0.4.0** (experimental). 0.2.0rc1 had a correctness defect for CUDA and Metal pipelines under concurrent requests (row order between the stages); it is fixed since 0.2.0rc2, see the [changelog](CHANGELOG.md). Do not use 0.2.0rc1.
 >
-> **vllm-boltccl was formerly vllm-tbccl** (BoltCCL was formerly TBCCL): see [migrating](docs/getting-started/migration.md) before installing over an existing vllm-tbccl. vLLM stays on **TCP** in this release; the experimental native RDMA transport of BoltCCL is not used ([transport policy](docs/guides/transport-policy.md)).
+> **vllm-boltccl was formerly vllm-boltccl** (BoltCCL was formerly BoltCCL): see [migrating](docs/getting-started/migration.md) before installing over an existing vllm-boltccl. vLLM stays on **TCP** in this release; the experimental native RDMA transport of BoltCCL is not used ([transport policy](docs/guides/transport-policy.md)).
 
-vllm-boltccl is **standalone**: the wheel carries its own small native c10d backend, statically linked to libtbccl's stable C ABI. It owns no transport or algorithm, and it does **not** use or require torch-boltccl (or any other BoltCCL adapter).
+vllm-boltccl is **standalone**: the wheel carries its own small native c10d backend, statically linked to libboltccl's stable C ABI. It owns no transport or algorithm, and it does **not** use or require torch-boltccl (or any other BoltCCL adapter).
 
 ```text
-vLLM  ->  vllm-boltccl (platform plugin + bundled "tbccl" c10d backend)  ->  libtbccl  ->  TCP / Thunderbolt 4
+vLLM  ->  vllm-boltccl (platform plugin + bundled "boltccl" c10d backend)  ->  libboltccl  ->  TCP / Thunderbolt 4
 ```
 
 ## Supported configurations
@@ -40,7 +40,7 @@ Prebuilt wheels, no compiler, no BoltCCL install. Every command names its enviro
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python "vllm==0.31.0" --torch-backend cu130
 uv pip install --python .venv/bin/python --no-deps https://github.com/tensorsofthewall/vllm-boltccl/releases/download/v0.4.0/vllm_boltccl-0.4.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
-.venv/bin/python -m vllm_tbccl.info
+.venv/bin/python -m vllm_boltccl.info
 ```
 
 **Mac node, pairing A (CPU):**
@@ -49,7 +49,7 @@ uv pip install --python .venv/bin/python --no-deps https://github.com/tensorsoft
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python https://github.com/vllm-project/vllm/releases/download/v0.31.0/vllm-0.31.0%2Bcpu-cp312-cp312-macosx_11_0_arm64.whl
 uv pip install --python .venv/bin/python --no-deps https://github.com/tensorsofthewall/vllm-boltccl/releases/download/v0.4.0/vllm_boltccl-0.4.0-cp312-cp312-macosx_14_0_arm64.whl
-.venv/bin/python -m vllm_tbccl.info
+.venv/bin/python -m vllm_boltccl.info
 ```
 
 **Mac node, pairing B (Metal)**: install uv 0.13.4 or later first (the fork's installer would otherwise install uv 0.9.18, which trusts the emSign root revoked in October 2026), then install the fork at its immutable tag with its own installer from that checkout (it needs Xcode's command-line tools and Metal toolchain; it creates `.venv-vllm-metal` inside the checkout), then add the wheel to that same environment:
@@ -58,7 +58,7 @@ uv pip install --python .venv/bin/python --no-deps https://github.com/tensorsoft
 git clone --branch v0.31.0-tbccl1 --depth 1 https://github.com/tensorsofthewall/vllm-metal.git
 (cd vllm-metal && ./install.sh)
 uv pip install --python vllm-metal/.venv-vllm-metal/bin/python --no-deps https://github.com/tensorsofthewall/vllm-boltccl/releases/download/v0.4.0/vllm_boltccl-0.4.0-cp312-cp312-macosx_14_0_arm64.whl
-vllm-metal/.venv-vllm-metal/bin/python -m vllm_tbccl.info
+vllm-metal/.venv-vllm-metal/bin/python -m vllm_boltccl.info
 ```
 
 Do **not** use the Homebrew formula or the `curl | bash` installer from the upstream vllm-metal README for this pairing: they install the unmodified upstream vllm-metal, which has no transport seam. `--no-deps` keeps the installer from replacing vLLM or PyTorch. Details, source builds (developers only) and troubleshooting: [installing](docs/getting-started/install.md).
@@ -67,21 +67,21 @@ Do **not** use the Homebrew formula or the `curl | bash` installer from the upst
 
 ## Verify the installation
 
-`vllm_tbccl.info` (above) prints the package, torch, bundled libtbccl, C ABI and wire protocol as JSON; every machine of a job must report the same wire protocol, and `registered` is `false` in a plain process because the backend registers when the plugin activates inside vLLM. Then check that vLLM selects the BoltCCL platform plugin (Linux CUDA node, and the CPU pairing on the Mac):
+`vllm_boltccl.info` (above) prints the package, torch, bundled libboltccl, C ABI and wire protocol as JSON; every machine of a job must report the same wire protocol, and `registered` is `false` in a plain process because the backend registers when the plugin activates inside vLLM. Then check that vLLM selects the BoltCCL platform plugin (Linux CUDA node, and the CPU pairing on the Mac):
 
 ```sh
-VLLM_TBCCL_ENABLE=1 .venv/bin/python -c "from vllm.platforms import current_platform; print(type(current_platform).__name__)"
+VLLM_BOLTCCL_ENABLE=1 .venv/bin/python -c "from vllm.platforms import current_platform; print(type(current_platform).__name__)"
 ```
 
-It prints `TbcclCudaPlatform` on a CUDA node (a Mac in the CPU pairing prints `TbcclCpuPlatform`; without `VLLM_TBCCL_ENABLE=1` it prints vLLM's own `CpuPlatform`). Without `VLLM_TBCCL_ENABLE=1` the plugin stays inactive and vLLM picks its own platform. On the Metal Mac vllm-metal owns the platform and vllm-boltccl attaches through the fork's transport seam: run the same check with `vllm-metal/.venv-vllm-metal/bin/python` and expect the vllm-metal platform. `vllm --version` does not activate platforms and shows nothing about the plugin. To confirm a running pipeline really uses BoltCCL, see [how do I know BoltCCL is being used?](docs/guides/verify-active.md).
+It prints `BoltcclCudaPlatform` on a CUDA node (a Mac in the CPU pairing prints `BoltcclCpuPlatform`; without `VLLM_BOLTCCL_ENABLE=1` it prints vLLM's own `CpuPlatform`). Without `VLLM_BOLTCCL_ENABLE=1` the plugin stays inactive and vLLM picks its own platform. On the Metal Mac vllm-metal owns the platform and vllm-boltccl attaches through the fork's transport seam: run the same check with `vllm-metal/.venv-vllm-metal/bin/python` and expect the vllm-metal platform. `vllm --version` does not activate platforms and shows nothing about the plugin. To confirm a running pipeline really uses BoltCCL, see [how do I know BoltCCL is being used?](docs/guides/verify-active.md).
 
 ## Minimal example: a PP=2 launch
 
 On each node set, in the launching process:
 
 ```sh
-export VLLM_TBCCL_ENABLE=1                 # vLLM loads the "tbccl" platform plugin
-export TBCCL_LOCAL_ENDPOINT=<this-host-link-address>:0
+export VLLM_BOLTCCL_ENABLE=1                 # vLLM loads the "boltccl" platform plugin
+export BOLTCCL_LOCAL_ENDPOINT=<this-host-link-address>:0
 export VLLM_HOST_IP=<this-host-link-address>
 export VLLM_USE_V2_MODEL_RUNNER=0          # on both hosts of a mixed pair
 ```

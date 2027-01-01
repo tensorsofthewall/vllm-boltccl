@@ -3,7 +3,7 @@
     python fault.py --api HOST:PORT --title VLLM::Worker_PP1 [--delay-s 3] [--wait-s 600] [--signal KILL]
 
 Waits until the API reports a running request, then waits ``--delay-s`` and sends one signal to exactly one process whose title is exactly ``--title`` on this host. If zero or
-several processes carry that title, nothing is signalled and the helper fails. It prints one ``TBCCL_VLLM_FAULT`` line with the pid, the signal and the monotonic times, and
+several processes carry that title, nothing is signalled and the helper fails. It prints one ``BOLTCCL_VLLM_FAULT`` line with the pid, the signal and the monotonic times, and
 exits 0 after the injection. No pattern kill is ever used.
 """
 import argparse
@@ -77,7 +77,7 @@ def main():
     sig = getattr(signal, "SIG" + a.signal)
     t_inject = time.monotonic()
     os.kill(pids[0], sig)
-    print("TBCCL_VLLM_FAULT " + json.dumps({"pid": pids[0], "title": a.title, "signal": a.signal, "running_seen_after_s": seen - t0, "delay_s": a.delay_s,
+    print("BOLTCCL_VLLM_FAULT " + json.dumps({"pid": pids[0], "title": a.title, "signal": a.signal, "running_seen_after_s": seen - t0, "delay_s": a.delay_s,
                                              "injected_at_wall": time.time(), "t_mono": t_inject}), flush=True)
     return 0
 

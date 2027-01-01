@@ -9,7 +9,7 @@ Markdown tables stay authoritative; this file only feeds the pictures. Output is
 includes with the `raw` directive, so the chart takes its colours from the page's tokens and follows the light and dark themes without scripts, fonts
 or remote files. Standard library only; output is a pure function of the data (no timestamps, no paths, no random ids).
 
-The same file is used by all four TBCCL repositories; only the data file differs.
+The same file is used by all four BoltCCL repositories; only the data file differs.
 """
 from __future__ import annotations
 
@@ -21,8 +21,8 @@ import sys
 from html import escape
 from pathlib import Path
 
-SCHEMA = "tbccl-doc-chart-data/1"
-ACCENTS = ("tbccl", "torch", "vllm", "exo")
+SCHEMA = "boltccl-doc-chart-data/1"
+ACCENTS = ("boltccl", "torch", "vllm", "exo")
 BAR_STYLES = ("solid", "hatch", "solid-neutral", "hatch-accent")
 MARKERS = ("circle", "square", "triangle", "diamond")
 DASHES = {"solid": "", "dashed": "7 4", "dotted": "2 3"}

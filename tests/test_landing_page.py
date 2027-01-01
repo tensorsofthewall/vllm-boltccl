@@ -1,6 +1,6 @@
 """The documentation landing page keeps its structure, its ecosystem navigation and its claims.
 
-Static checks of docs/index.md, docs/_static/custom.css and docs/conf.py; no build, no network. The same file is used by all four TBCCL repositories.
+Static checks of docs/index.md, docs/_static/custom.css and docs/conf.py; no build, no network. The same file is used by all four BoltCCL repositories.
 """
 import re
 import unittest
@@ -90,7 +90,7 @@ class EcosystemNavigation(unittest.TestCase):
 
     def test_every_project_is_linked_with_docs_and_source_somewhere(self):
         if SITE != "boltccl":
-            self.skipTest("the card overview lives on the TBCCL site")
+            self.skipTest("the card overview lives on the BoltCCL site")
         for site in SITES:
             self.assertIn(GITHUB.format(site), INDEX)
             if site != "boltccl":
@@ -152,7 +152,7 @@ class Styles(unittest.TestCase):
         self.assertNotRegex(rules, r"\brgba?\(")
 
     def test_accent_tokens_exist_for_all_projects(self):
-        for key in ("tbccl", "torch", "vllm", "exo"):
+        for key in ("boltccl", "torch", "vllm", "exo"):
             self.assertIn(f'"{key}":', CONF.split("_ECO")[1].split("\n")[0])
         self.assertIn("tb-on-accent", CONF)
 

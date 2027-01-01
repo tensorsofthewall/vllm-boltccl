@@ -1,5 +1,5 @@
 """The trust-store dependency policy (tools/check_trust_dependencies.py): the real repository is clean, each rule rejects an affected state, and historical records
-are never read. Static; no network. The same file is used by all four TBCCL repositories (it is `test_trust_dependencies.py` in the adapters).
+are never read. Static; no network. The same file is used by all four BoltCCL repositories (it is `test_trust_dependencies.py` in the adapters).
 """
 import sys
 import tempfile

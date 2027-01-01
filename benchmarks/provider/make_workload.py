@@ -33,7 +33,7 @@ def main():
     if len(ids) < need:
         raise SystemExit(f"the corpus has {len(ids)} tokens, {need} requested")
     prompts = {f"p{n}": ids[:n] for n in a.lengths}
-    out = {"schema": "tbccl-vllm-workload/1", "model_dir_name": model.name, "vocab_size": len(tok), "corpus_files": list(CORPUS_FILES),
+    out = {"schema": "boltccl-vllm-workload/1", "model_dir_name": model.name, "vocab_size": len(tok), "corpus_files": list(CORPUS_FILES),
            "corpus_sha256": sha256(text.encode()), "tokenizer_sha256": {f: sha256((model / f).read_bytes()) for f in TOKENIZER_FILES if (model / f).exists()},
            "prompts": prompts, "prompt_sha256": {k: sha256(json.dumps(v).encode()) for k, v in prompts.items()},
            "prompt_text_prefix": {k: tok.decode(v[:12]) for k, v in prompts.items()}}

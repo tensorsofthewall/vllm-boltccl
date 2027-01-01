@@ -9,11 +9,11 @@ import time
 import torch
 import torch.distributed as dist
 
-from vllm_tbccl._backend import register_backend
+from vllm_boltccl._backend import register_backend
 
-register_backend()  # the bundled "tbccl" c10d backend
+register_backend()  # the bundled "boltccl" c10d backend
 
-dist.init_process_group("tbccl", timeout=datetime.timedelta(seconds=60))
+dist.init_process_group("boltccl", timeout=datetime.timedelta(seconds=60))
 rank = dist.get_rank()
 store = dist.distributed_c10d._get_default_store()
 side = os.environ.get("RAW_P2P_SIDE", "cuda")

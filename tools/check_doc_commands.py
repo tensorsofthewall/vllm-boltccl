@@ -13,7 +13,7 @@ For every fenced `sh`, `bash` or `console` block it checks that
 * a block is not left with a marker such as `TODO` or `XXX`.
 
 A block can opt out with `<!-- doccheck: skip (reason) -->` on the line before it; the reason is mandatory. Blocks that need hardware, a download or
-another machine are listed by `--list` so a reviewer can see what is only inspected. The same file is used by all four TBCCL repositories.
+another machine are listed by `--list` so a reviewer can see what is only inspected. The same file is used by all four BoltCCL repositories.
 """
 from __future__ import annotations
 

@@ -43,6 +43,6 @@ A `reference` phase records greedy outputs once. A `check` phase compares later 
 | `vllm_throughput` | request and token throughput at a fixed concurrency (closed loop) or a fixed arrival rate (open loop), and mixed workloads |
 | `vllm_concurrency` | latency and throughput against closed-loop concurrency |
 | `vllm_pipeline` | pipeline stage order, single-node references and stage-level diagnostics |
-| `vllm_backend` | the pipeline-boundary ping-pong through vllm-tbccl's own transport at the level of vLLM's group coordinator, without a model (a round trip of a tensor dictionary) |
+| `vllm_backend` | the pipeline-boundary ping-pong through vllm-boltccl's own transport at the level of vLLM's group coordinator, without a model (a round trip of a tensor dictionary) |
 
 Fixed launch settings written into every command so that runs are comparable: `--enforce-eager`, `--no-async-scheduling`, `--no-enable-prefix-caching`, offline model loading (`HF_HUB_OFFLINE=1`).

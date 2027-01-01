@@ -9,8 +9,8 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from vllm_tbccl import roworder
-from vllm_tbccl.roworder import RowOrderError, UpstreamRowState, normalize, row_permutation
+from vllm_boltccl import roworder
+from vllm_boltccl.roworder import RowOrderError, UpstreamRowState, normalize, row_permutation
 
 
 def rows_for(order):
@@ -196,11 +196,11 @@ def test_unconsumed_peer_order_fails_the_next_step():
 def test_worker_hook_reorders_received_rows_into_the_input_batch_order(monkeypatch):
     torch = pytest.importorskip("torch")
     pytest.importorskip("vllm")
-    from vllm_tbccl.worker import install_row_order_hook
+    from vllm_boltccl.worker import install_row_order_hook
 
     state = UpstreamRowState()
     monkeypatch.setattr(roworder, "STATE", state)
-    import vllm_tbccl.worker as w
+    import vllm_boltccl.worker as w
     monkeypatch.setattr(w.roworder, "STATE", state)
 
     seen = {}
@@ -223,7 +223,7 @@ def test_worker_hook_reorders_received_rows_into_the_input_batch_order(monkeypat
 def test_worker_hook_rejects_a_peer_order_that_names_other_requests(monkeypatch):
     pytest.importorskip("torch")
     pytest.importorskip("vllm")
-    import vllm_tbccl.worker as w
+    import vllm_boltccl.worker as w
 
     state = UpstreamRowState()
     monkeypatch.setattr(w.roworder, "STATE", state)
@@ -241,9 +241,9 @@ def test_worker_hook_rejects_a_peer_order_that_names_other_requests(monkeypatch)
 def _communicator(monkeypatch, peer):
     pytest.importorskip("torch")
     pytest.importorskip("vllm")
-    from vllm_tbccl import communicator as c
+    from vllm_boltccl import communicator as c
 
-    comm = c.TBCCLDeviceCommunicator.__new__(c.TBCCLDeviceCommunicator)
+    comm = c.BOLTCCLDeviceCommunicator.__new__(c.BOLTCCLDeviceCommunicator)
     comm._peer_device_type = peer
     comm.ranks = [0, 1]
     comm.rank_in_group = 0
@@ -316,7 +316,7 @@ class FakeGroup:
 def test_cuda_generic_path_adds_the_row_order_for_a_metal_peer(monkeypatch):
     pytest.importorskip("torch")
     pytest.importorskip("vllm")
-    import vllm_tbccl.worker as w
+    import vllm_boltccl.worker as w
 
     state = UpstreamRowState()
     monkeypatch.setattr(w.roworder, "STATE", state)
@@ -337,7 +337,7 @@ def test_cuda_generic_path_adds_the_row_order_for_a_metal_peer(monkeypatch):
 def test_generic_path_hooks_are_inert_for_cuda_cuda_and_for_the_cpu_custom_path():
     pytest.importorskip("torch")
     pytest.importorskip("vllm")
-    import vllm_tbccl.worker as w
+    import vllm_boltccl.worker as w
 
     for pp in (FakeGroup(peer="cuda"), FakeGroup(peer="cpu"), FakeGroup(peer="metal", custom=True)):
         before = (pp.isend_tensor_dict, pp.irecv_tensor_dict)

@@ -1,6 +1,6 @@
 # Installing vllm-boltccl
 
-vllm-boltccl installs as a separate package into the environment that holds vLLM, and nothing else of the BoltCCL family: the wheel bundles its own native `tbccl` c10d backend, statically linked to BoltCCL's C ABI. It does not use or require torch-boltccl. You do not install tbccl separately.
+vllm-boltccl installs as a separate package into the environment that holds vLLM, and nothing else of the BoltCCL family: the wheel bundles its own native `boltccl` c10d backend, statically linked to BoltCCL's C ABI. It does not use or require torch-boltccl. You do not install boltccl separately.
 
 ## Supported combinations
 
@@ -9,7 +9,7 @@ vllm-boltccl installs as a separate package into the environment that holds vLLM
 | CUDA node and CPU node | **0.31.0** | validated on a Linux CUDA host and a Mac CPU host over Thunderbolt 4 |
 | CUDA node and Metal node | **0.31.0** | needs the [`tensorsofthewall/vllm-metal`](https://github.com/tensorsofthewall/vllm-metal) at the immutable tag `v0.31.0-tbccl1` (commit `fa4f934586bc27ac974a54183237594d1dc28fc5`, upstream vllm-metal 0.31.0 plus the generic transport seam) ([Mac node](#install-a-wheel)); validated on a Linux CUDA host and a Mac Metal host over Thunderbolt 4 in both pipeline orders |
 
-Both use pipeline parallelism with two stages (`PP=2`, `TP=1`) and two-rank groups. `SUPPORTED_VLLM` in `vllm_tbccl/platform.py` is `("0.31.0",)`; other vLLM versions (including 0.30.0, which the 0.2.0rc1 validation used) warn once when the plugin activates and nothing is claimed for them. See [compatibility](../reference/compatibility.md).
+Both use pipeline parallelism with two stages (`PP=2`, `TP=1`) and two-rank groups. `SUPPORTED_VLLM` in `vllm_boltccl/platform.py` is `("0.31.0",)`; other vLLM versions (including 0.30.0, which the 0.2.0rc1 validation used) warn once when the plugin activates and nothing is claimed for them. See [compatibility](../reference/compatibility.md).
 
 ## Which pairing do I need?
 
@@ -20,7 +20,7 @@ You always need a Linux CUDA node as stage 0 or 1; the question is what the Mac 
 | The Mac node runs | vLLM's prebuilt macOS **CPU** wheel (0.31.0) | the **vllm-metal fork**, on the Apple GPU |
 | Extra requirements | none beyond vLLM | the fork at the immutable tag `v0.31.0-tbccl1` (not upstream vllm-metal), Python 3.12, Xcode 26.2 or newer with its Metal toolchain for `./install.sh` |
 | Python on the Mac | 3.12 or 3.13 | 3.12 |
-| `VLLM_TBCCL_BACKEND` on the Mac | unset, or `torch` if vllm-metal is also installed there | `metal` |
+| `VLLM_BOLTCCL_BACKEND` on the Mac | unset, or `torch` if vllm-metal is also installed there | `metal` |
 | Choose it when | you want the simplest Mac install, or the Mac GPU is not needed | the Mac stage should use the GPU |
 | Walk-through | [Quickstart](quickstart.md), last section | [Quickstart](quickstart.md) |
 
@@ -59,7 +59,7 @@ Every command names its environment (`.venv/bin/python`), so nothing needs to be
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python "vllm==0.31.0" --torch-backend cu130
 uv pip install --python .venv/bin/python --no-deps https://github.com/tensorsofthewall/vllm-boltccl/releases/download/v0.4.0/vllm_boltccl-0.4.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
-.venv/bin/python -m vllm_tbccl.info
+.venv/bin/python -m vllm_boltccl.info
 ```
 
 `--torch-backend cu130` makes `uv pip` take PyTorch (2.13.0+cu130, the version vLLM 0.31.0 pins) from the CUDA 13 index. It is a preview feature of uv; if your uv rejects it, the equivalent explicit index is `uv pip install --python .venv/bin/python "vllm==0.31.0" --index-url https://download.pytorch.org/whl/cu130 --extra-index-url https://pypi.org/simple --index-strategy unsafe-best-match`.
@@ -71,7 +71,7 @@ uv pip install --python .venv/bin/python --no-deps https://github.com/tensorsoft
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python https://github.com/vllm-project/vllm/releases/download/v0.31.0/vllm-0.31.0%2Bcpu-cp312-cp312-macosx_11_0_arm64.whl
 uv pip install --python .venv/bin/python --no-deps https://github.com/tensorsofthewall/vllm-boltccl/releases/download/v0.4.0/vllm_boltccl-0.4.0-cp312-cp312-macosx_14_0_arm64.whl
-.venv/bin/python -m vllm_tbccl.info
+.venv/bin/python -m vllm_boltccl.info
 ```
 
 The first wheel is the prebuilt macOS CPU build of vLLM 0.31.0 that vllm-metal's installer also uses.
@@ -84,7 +84,7 @@ Install uv 0.13.4 or later first (`brew install uv`, or see the [uv documentatio
 git clone --branch v0.31.0-tbccl1 --depth 1 https://github.com/tensorsofthewall/vllm-metal.git
 (cd vllm-metal && ./install.sh)
 uv pip install --python vllm-metal/.venv-vllm-metal/bin/python --no-deps https://github.com/tensorsofthewall/vllm-boltccl/releases/download/v0.4.0/vllm_boltccl-0.4.0-cp312-cp312-macosx_14_0_arm64.whl
-vllm-metal/.venv-vllm-metal/bin/python -m vllm_tbccl.info
+vllm-metal/.venv-vllm-metal/bin/python -m vllm_boltccl.info
 ```
 
 This procedure was exercised from an empty directory on a Mac (macOS 26.5, Xcode SDK 26.5): `./install.sh` built `_paged_ops.cpython-312-darwin.so` and the four metallibs (`paged_attention_v2_kern`, `gdn_kern`, `paged_mla_kern`, `paged_attention_nax_kern`), and the environment held vLLM 0.31.0, vllm-metal 0.31.0, MLX 0.32.1 and PyTorch 2.13.0. To check the build of your own installation, without loading a model:
@@ -107,10 +107,10 @@ macOS asks, the first time a new Python interpreter listens on the network, whet
 ## Check the installation
 
 ```sh
-.venv/bin/python -m vllm_tbccl.info
+.venv/bin/python -m vllm_boltccl.info
 ```
 
-(on a Metal Mac use `vllm-metal/.venv-vllm-metal/bin/python`) prints the versions of every layer as JSON: the package, torch (running and built-with), the bundled libtbccl, the **C ABI** and **wire protocol**, the devices, and `process_group` (`native` by default). `registered` is `false` in a plain Python process: the `tbccl` backend is registered when the plugin activates inside vLLM. The libtbccl version shown is the package version of the BoltCCL that the wheel bundles (`0.8.0` for the 0.4.0 wheels; the release-candidate suffix is not part of that field). Every machine of a job must report the same wire protocol. Then `VLLM_TBCCL_ENABLE=1 .venv/bin/python -c "from vllm.platforms import current_platform; print(type(current_platform).__name__)"` prints `TbcclCudaPlatform` on a CUDA node (verified on a clean install). `vllm --version` does not activate platforms and shows nothing about the plugin; a running `vllm serve` logs `Platform plugin tbccl is activated`.
+(on a Metal Mac use `vllm-metal/.venv-vllm-metal/bin/python`) prints the versions of every layer as JSON: the package, torch (running and built-with), the bundled libboltccl, the **C ABI** and **wire protocol**, the devices, and `process_group` (`native` by default). `registered` is `false` in a plain Python process: the `boltccl` backend is registered when the plugin activates inside vLLM. The libboltccl version shown is the package version of the BoltCCL that the wheel bundles (`0.8.0` for the 0.4.0 wheels; the release-candidate suffix is not part of that field). Every machine of a job must report the same wire protocol. Then `VLLM_BOLTCCL_ENABLE=1 .venv/bin/python -c "from vllm.platforms import current_platform; print(type(current_platform).__name__)"` prints `BoltcclCudaPlatform` on a CUDA node (verified on a clean install). `vllm --version` does not activate platforms and shows nothing about the plugin; a running `vllm serve` logs `Platform plugin boltccl is activated`.
 
 ## Build from source
 
@@ -119,11 +119,11 @@ For developers only: building is needed only without a matching wheel or to chan
 ```sh
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python "vllm==0.31.0" --torch-backend cu130            # as above, for your pairing
-TBCCL_ROOT=<installed tbccl prefix> uv pip install --python .venv/bin/python --no-build-isolation --no-deps -e .
+BOLTCCL_ROOT=<installed boltccl prefix> uv pip install --python .venv/bin/python --no-build-isolation --no-deps -e .
 ```
 
-`TBCCL_ROOT` is an installed BoltCCL prefix (a [release archive](https://boltccl.tensorsofthewall.com/en/latest/getting-started/install.html) works). A wheel needs no BoltCCL install at all.
+`BOLTCCL_ROOT` is an installed BoltCCL prefix (a [release archive](https://boltccl.tensorsofthewall.com/en/latest/getting-started/install.html) works). A wheel needs no BoltCCL install at all.
 
 ## After upgrading BoltCCL
 
-Because the wheel bundles BoltCCL, upgrading means installing a newer vllm-boltccl wheel on **every** machine of the job. Ranks built against different wire protocols cannot connect; check with `python -m vllm_tbccl.info` on each.
+Because the wheel bundles BoltCCL, upgrading means installing a newer vllm-boltccl wheel on **every** machine of the job. Ranks built against different wire protocols cannot connect; check with `python -m vllm_boltccl.info` on each.

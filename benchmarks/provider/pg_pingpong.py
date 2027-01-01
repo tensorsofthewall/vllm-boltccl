@@ -1,10 +1,10 @@
-"""Pipeline-boundary ping-pong through vllm-tbccl's own transport, at vLLM's GroupCoordinator level (no model, no scheduler).
+"""Pipeline-boundary ping-pong through vllm-boltccl's own transport, at vLLM's GroupCoordinator level (no model, no scheduler).
 
-    VLLM_TBCCL_ENABLE=1 VLLM_TBCCL_PLATFORM=cuda|cpu TBCCL_LOCAL_ENDPOINT=<link ip>:0 python pg_pingpong.py --rank R --init tcp://HOST:PORT --tokens 1,4,12,128,512,2000
+    VLLM_BOLTCCL_ENABLE=1 VLLM_BOLTCCL_PLATFORM=cuda|cpu BOLTCCL_LOCAL_ENDPOINT=<link ip>:0 python pg_pingpong.py --rank R --init tcp://HOST:PORT --tokens 1,4,12,128,512,2000
 
 Rank 0 sends a tensor dict {hidden_states, residual} (bf16, [tokens, hidden]) with vLLM's own ``GroupCoordinator.send_tensor_dict``; rank 1 receives it and sends the same dict back; rank 0
 times the round trip with its own monotonic clock. That is the exact exchange vLLM performs between two pipeline stages (a pickled metadata message on the control group, then the tensors on
-the device group), without any model compute. One line ``TBCCL_VLLM_PG <json>`` per rank is printed; the payload is verified on the receiving side on every size (first iteration).
+the device group), without any model compute. One line ``BOLTCCL_VLLM_PG <json>`` per rank is printed; the payload is verified on the receiving side on every size (first iteration).
 Hosts' clocks are never compared; a one-way time is not claimed and the round trip is never halved: the round trip of the whole exchange is the measurement.
 """
 import argparse
@@ -14,7 +14,7 @@ import time
 
 import torch
 
-from vllm_tbccl._backend import op_stats, register_backend, reset_op_stats
+from vllm_boltccl._backend import op_stats, register_backend, reset_op_stats
 
 register_backend()
 from vllm.config import VllmConfig, set_current_vllm_config  # noqa: E402
@@ -78,8 +78,8 @@ with set_current_vllm_config(VllmConfig()):
         else:
             out["sizes"].append({"tokens": tokens, "peer_received_verified": bool(verified)})
     stats = op_stats()
-    out["tbccl_ops"] = {k: v["count"] for k, v in stats.items()}
-    out["tbccl_bytes"] = sum(v["bytes"] for v in stats.values())
+    out["boltccl_ops"] = {k: v["count"] for k, v in stats.items()}
+    out["boltccl_bytes"] = sum(v["bytes"] for v in stats.values())
     out["connections"] = None
     try:
         import psutil
@@ -87,6 +87,6 @@ with set_current_vllm_config(VllmConfig()):
         out["connections"] = sorted({f"{c.laddr.ip}>{c.raddr.ip}" for c in conns if c.raddr and c.status == "ESTABLISHED"})
     except Exception:
         pass
-    print("TBCCL_VLLM_PG " + json.dumps(out), flush=True)
+    print("BOLTCCL_VLLM_PG " + json.dumps(out), flush=True)
     ps.destroy_model_parallel()
     ps.destroy_distributed_environment()

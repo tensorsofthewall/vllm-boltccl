@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Trust-store dependency policy of a TBCCL repository. This file is kept identical in the four TBCCL release repositories.
+"""Trust-store dependency policy of a BoltCCL repository. This file is kept identical in the four BoltCCL release repositories.
 
 After the October 2026 eMudhra/emSign incident the affected emSign root (emSign ECC Root CA - G3) was removed from the CA bundles that Python tooling uses (the unaffected emSign roots stay in certifi 2026.10.19). The minimum fixed versions are
 certifi 2026.10.19, pip 26.2.2 and uv 0.13.4 (Python Security Response Team announcement of 2026-10-20). This check keeps an affected version from coming back

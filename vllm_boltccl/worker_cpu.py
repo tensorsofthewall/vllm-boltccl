@@ -5,8 +5,8 @@ from vllm.v1.worker.cpu_worker import CPUWorker
 from .worker import _HeteroLayouts
 
 
-class TbcclCpuWorker(_HeteroLayouts, CPUWorker):
-    _tbccl_kind = "cpu"
+class BoltcclCpuWorker(_HeteroLayouts, CPUWorker):
+    _boltccl_kind = "cpu"
 
     def load_model(self, *args, **kwargs):
         out = super().load_model(*args, **kwargs)

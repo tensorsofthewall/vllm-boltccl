@@ -5,5 +5,5 @@ from vllm.v1.worker.gpu_worker import Worker
 from .worker import _HeteroLayouts
 
 
-class TbcclGpuWorker(_HeteroLayouts, Worker):
-    _tbccl_kind = "cuda"
+class BoltcclGpuWorker(_HeteroLayouts, Worker):
+    _boltccl_kind = "cuda"

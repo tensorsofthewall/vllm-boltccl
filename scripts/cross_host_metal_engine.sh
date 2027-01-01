@@ -1,6 +1,6 @@
 #!/bin/bash
 . "$(dirname "$0")/_hosts.sh"; : "${MAC_DIR:?set MAC_DIR (the adapter checkout on the Mac)}"
-# PP=2 / TP=1 vLLM across Linux (CUDA, unmodified vLLM) and Mac (Metal, vllm-metal with the generic pluggable-PP-transport seam) through vllm-tbccl.
+# PP=2 / TP=1 vLLM across Linux (CUDA, unmodified vLLM) and Mac (Metal, vllm-metal with the generic pluggable-PP-transport seam) through vllm-boltccl.
 #   cross_host_metal_engine.sh up <tag> <lan|tb> <macfirst|linuxfirst>      cross_host_metal_engine.sh down <tag>
 # lan: the management-LAN addresses (only macfirst works: the Linux firewall blocks inbound LAN connections); tb: the Thunderbolt link (physical traffic: approval + AER gate).
 # env: EXTRA_ENV (applied to BOTH hosts), EXTRA_ARGS (vllm serve args, both hosts), API_PORT, GPU_LIN, GPU_MAC, MAXLEN, LIFE, DTYPE
@@ -8,7 +8,7 @@ CMD=$1; TAG=$2; R=$(cd "$(dirname "$0")/.." && pwd); cd $R; mkdir -p results
 if [ "$CMD" = down ]; then
   [ -f results/${TAG}_linux.pid ] && kill -- -$(cat results/${TAG}_linux.pid) 2>/dev/null
   # macOS: the recorded pid is the exec'd vllm serve (not a process-group leader): terminate its process tree explicitly, never by name
-  ssh -o BatchMode=yes $MAC_HOST "kt() { for c in \$(pgrep -P \$1); do kt \$c; done; kill \$1 2>/dev/null; }; [ -f /tmp/vllm_tbccl_metal_${TAG}.pid ] && kt \$(cat /tmp/vllm_tbccl_metal_${TAG}.pid); true" </dev/null
+  ssh -o BatchMode=yes $MAC_HOST "kt() { for c in \$(pgrep -P \$1); do kt \$c; done; kill \$1 2>/dev/null; }; [ -f /tmp/vllm_boltccl_metal_${TAG}.pid ] && kt \$(cat /tmp/vllm_boltccl_metal_${TAG}.pid); true" </dev/null
   exit 0
 fi
 NET=$3; ORDER=$4; API_PORT=${API_PORT:-8170}
@@ -21,8 +21,8 @@ lx="--node-rank $LN --gpu-memory-utilization ${GPU_LIN:-0.5}"; mx="--node-rank $
 if [ $MN = 0 ]; then mx="$mx --host $MIP --port $API_PORT"; lx="$lx --headless"; else lx="$lx --host $LIP --port $API_PORT"; mx="$mx --headless"; fi
 LIFE=${LIFE:-1500}
 rm -f results/${TAG}_*; 
-ssh -o BatchMode=yes $MAC_HOST "export PATH=/opt/homebrew/bin:\$PATH; cd $MAC_DIR && mkdir -p results && echo \$\$ > /tmp/vllm_tbccl_metal_${TAG}.pid && VLLM_USE_V2_MODEL_RUNNER=0 VLLM_METAL_BUILD_FROM_SOURCE=1 VLLM_TBCCL_BACKEND=metal VLLM_TBCCL_ENABLE=1 VLLM_HOST_IP=$MIP TBCCL_LOCAL_ENDPOINT=$MIP:0 ${EXTRA_ENV:-} exec perl -e 'alarm $LIFE; exec @ARGV' .venv-vllm030-metal/bin/vllm serve $MODEL_M $COMMON $mx ${EXTRA_ARGS:-} > results/${TAG}_mac.log 2>&1" </dev/null > /dev/null 2>&1 &
-env VLLM_USE_V2_MODEL_RUNNER=0 VLLM_TBCCL_ENABLE=1 VLLM_HOST_IP=$LIP TBCCL_LOCAL_ENDPOINT=$LIP:0 ${EXTRA_ENV:-} setsid timeout $LIFE .venv-vllm030-cuda/bin/vllm serve $MODEL_L $COMMON $lx ${EXTRA_ARGS:-} > results/${TAG}_linux.log 2>&1 &
+ssh -o BatchMode=yes $MAC_HOST "export PATH=/opt/homebrew/bin:\$PATH; cd $MAC_DIR && mkdir -p results && echo \$\$ > /tmp/vllm_boltccl_metal_${TAG}.pid && VLLM_USE_V2_MODEL_RUNNER=0 VLLM_METAL_BUILD_FROM_SOURCE=1 VLLM_BOLTCCL_BACKEND=metal VLLM_BOLTCCL_ENABLE=1 VLLM_HOST_IP=$MIP BOLTCCL_LOCAL_ENDPOINT=$MIP:0 ${EXTRA_ENV:-} exec perl -e 'alarm $LIFE; exec @ARGV' .venv-vllm030-metal/bin/vllm serve $MODEL_M $COMMON $mx ${EXTRA_ARGS:-} > results/${TAG}_mac.log 2>&1" </dev/null > /dev/null 2>&1 &
+env VLLM_USE_V2_MODEL_RUNNER=0 VLLM_BOLTCCL_ENABLE=1 VLLM_HOST_IP=$LIP BOLTCCL_LOCAL_ENDPOINT=$LIP:0 ${EXTRA_ENV:-} setsid timeout $LIFE .venv-vllm030-cuda/bin/vllm serve $MODEL_L $COMMON $lx ${EXTRA_ARGS:-} > results/${TAG}_linux.log 2>&1 &
 echo $! > results/${TAG}_linux.pid
 for i in $(seq 1 ${WAIT:-150}); do
   curl -s -m 3 http://$API:$API_PORT/v1/models > /dev/null 2>&1 && { echo "UP after ~$((i*4))s api=http://$API:$API_PORT"; exit 0; }

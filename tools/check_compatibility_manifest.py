@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Check that compatibility.json agrees with vllm_tbccl/platform.py and pyproject.toml.
+"""Check that compatibility.json agrees with vllm_boltccl/platform.py and pyproject.toml.
 
-The sources stay the single definition; this check fails when the manifest drifts from them. The TBCCL C ABI and wire protocol
-versions are defined by TBCCL and enforced by torch-boltccl; this project records which ones its validation used.
+The sources stay the single definition; this check fails when the manifest drifts from them. The BoltCCL C ABI and wire protocol
+versions are defined by BoltCCL and enforced by torch-boltccl; this project records which ones its validation used.
 The files are read statically: nothing is imported.
 """
 import ast
@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 manifest = json.loads((ROOT / "compatibility.json").read_text())
 
 supported = None
-for node in ast.parse((ROOT / "vllm_tbccl" / "platform.py").read_text()).body:
+for node in ast.parse((ROOT / "vllm_boltccl" / "platform.py").read_text()).body:
     if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) and node.targets[0].id == "SUPPORTED_VLLM":
         supported = ast.literal_eval(node.value)
 
@@ -28,7 +28,7 @@ checks = {
 import hashlib
 
 metal = manifest["frameworks"]["vllm_metal"]
-patch = ROOT / "vllm_tbccl" / "patches" / metal["transport_patch"]
+patch = ROOT / "vllm_boltccl" / "patches" / metal["transport_patch"]
 checks["frameworks.vllm_metal.transport_patch_sha256"] = (metal["transport_patch_sha256"], hashlib.sha256(patch.read_bytes()).hexdigest())
 import re as _re
 patch_head = patch.read_text().split("\n", 1)[0]

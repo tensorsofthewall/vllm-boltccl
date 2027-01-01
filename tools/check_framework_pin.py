@@ -6,7 +6,7 @@
     check_framework_pin.py --patch-diff     additionally: a normalized diff of upstream base -> fork release equals the reference patch (needs git and network)
 
 Two different questions, kept apart: RELEASE PIN INTEGRITY (the immutable tag and SHA recorded here; a mismatch is always an INTEGRITY FAILURE) and CURRENT-ECOSYSTEM
-CONSISTENCY (this repository against tbccl's current ecosystem file; an INTEGRITY FAILURE only for the published stable version, a WARNING for an unreleased candidate).
+CONSISTENCY (this repository against boltccl's current ecosystem file; an INTEGRITY FAILURE only for the published stable version, a WARNING for an unreleased candidate).
 A tag that resolves to another commit is an INTEGRITY FAILURE; the script never updates the recorded SHA. The reference patch is provenance (a reconstruction of
 the fork snapshot), not something users apply.
 """
@@ -55,7 +55,7 @@ def check_offline(manifest, root, rep):
     for key in ("fork_revision", "revision"):
         if not mc.FULL_SHA.match(metal[key]):
             rep.add(mc.INTEGRITY, f"{key} is not a full 40-character SHA")
-    patch = root / "vllm_tbccl" / "patches" / metal["transport_patch"]
+    patch = root / "vllm_boltccl" / "patches" / metal["transport_patch"]
     if not patch.exists():
         rep.add(mc.INTEGRITY, f"the reference patch {metal['transport_patch']} is missing")
         return None
@@ -110,7 +110,7 @@ def check_patch_diff(manifest, patch, rep):
 
 
 def check_current_ecosystem(manifest, rep, ecosystem_file=None, ecosystem_ref="main"):
-    """CURRENT-ECOSYSTEM CONSISTENCY: compare with release/ecosystem.json of tbccl (main, or an explicit candidate file or ref). Never a verdict on the pin itself."""
+    """CURRENT-ECOSYSTEM CONSISTENCY: compare with release/ecosystem.json of boltccl (main, or an explicit candidate file or ref). Never a verdict on the pin itself."""
     metal = manifest["frameworks"]["vllm_metal"]
     pkg = manifest["package"]
     try:
@@ -119,15 +119,15 @@ def check_current_ecosystem(manifest, rep, ecosystem_file=None, ecosystem_ref="m
         rep.add(mc.WARNING, f"the current ecosystem record could not be read ({e}); only the release pin was checked")
         return
     mine = {"metal_repo": metal["fork"], "metal_tag": metal["fork_tag"], "metal_sha": metal["fork_revision"], "metal_upstream_base": metal["revision"]}
-    mc.compare_current_ecosystem(rep, eco, "vllm_tbccl", mine, pkg.get("development_version"), pkg.get("released") is True)
+    mc.compare_current_ecosystem(rep, eco, "vllm_boltccl", mine, pkg.get("development_version"), pkg.get("released") is True)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--online", action="store_true")
     ap.add_argument("--patch-diff", action="store_true")
-    ap.add_argument("--ecosystem-file", help="compare with this candidate ecosystem.json instead of tbccl main")
-    ap.add_argument("--ecosystem-ref", default="main", help="compare with release/ecosystem.json at this tbccl git ref (default main)")
+    ap.add_argument("--ecosystem-file", help="compare with this candidate ecosystem.json instead of boltccl main")
+    ap.add_argument("--ecosystem-ref", default="main", help="compare with release/ecosystem.json at this boltccl git ref (default main)")
     ap.add_argument("--root", default=str(ROOT))
     args = ap.parse_args()
     root = Path(args.root)

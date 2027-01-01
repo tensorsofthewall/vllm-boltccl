@@ -21,7 +21,7 @@
     "note": "Text is converted to paths; no font data is embedded or distributed."
   },
   "mark": {
-    "source": "branding/logo/tbccl-mark.svg",
+    "source": "branding/logo/boltccl-mark.svg",
     "sha256": "aacd87aaf5709973eb6beed41b4b43ef2413697c59d51bd17081bd9c2d3282c4",
     "modified": false
   },

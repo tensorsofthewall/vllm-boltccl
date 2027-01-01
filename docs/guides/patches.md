@@ -5,9 +5,9 @@ vllm-boltccl is not a vLLM fork. vLLM is used unmodified: every adaptation uses 
 ## What ships
 
 ```sh
-python -m vllm_tbccl.patches --list                         # names of the shipped patches
-python -m vllm_tbccl.patches --path                         # the patch directory
-python -m vllm_tbccl.patches --path vllm-metal-0001-pluggable-pp-transport.patch    # one file
+python -m vllm_boltccl.patches --list                         # names of the shipped patches
+python -m vllm_boltccl.patches --path                         # the patch directory
+python -m vllm_boltccl.patches --path vllm-metal-0001-pluggable-pp-transport.patch    # one file
 ```
 
 | Patch | Applies to | Needed? |
@@ -43,7 +43,7 @@ Normal users only install the fork tag ([install](../getting-started/install.md)
 1. **Inspect.** The patch is a mail-formatted git patch; read it, and see which files it touches:
 
    ```sh
-   P="$(python -m vllm_tbccl.patches --path vllm-metal-0001-pluggable-pp-transport.patch)"
+   P="$(python -m vllm_boltccl.patches --path vllm-metal-0001-pluggable-pp-transport.patch)"
    git apply --stat "$P"
    ```
 
@@ -69,8 +69,8 @@ Normal users only install the fork tag ([install](../getting-started/install.md)
 
    and run vllm-boltccl's Metal tests on the Mac: `python -m pytest -q tests/test_metal_transport.py tests/test_backends.py`.
 
-5. **Run.** Start the Metal node with `VLLM_TBCCL_BACKEND=metal` ([quickstart](../getting-started/quickstart.md)); vllm-boltccl then sets `VLLM_METAL_PP_TRANSPORT_CLS` to its transport class and `VLLM_METAL_DIST_BACKEND=tbccl` for you if you have not set them.
+5. **Run.** Start the Metal node with `VLLM_BOLTCCL_BACKEND=metal` ([quickstart](../getting-started/quickstart.md)); vllm-boltccl then sets `VLLM_METAL_PP_TRANSPORT_CLS` to its transport class and `VLLM_METAL_DIST_BACKEND=boltccl` for you if you have not set them.
 
 ## Packaging
 
-The patches are package data: they are in the wheel, the sdist and the release assets, so `python -m vllm_tbccl.patches` works from an installed package without a source checkout. `tests/test_patches.py` checks that they are discoverable and well-formed.
+The patches are package data: they are in the wheel, the sdist and the release assets, so `python -m vllm_boltccl.patches` works from an installed package without a source checkout. `tests/test_patches.py` checks that they are discoverable and well-formed.

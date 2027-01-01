@@ -1,6 +1,6 @@
-"""The wordmark lockups are portable, accessible, unclipped SVG built from the unchanged TBCCL mark, and the README and docs page that show them point at files that exist.
+"""The wordmark lockups are portable, accessible, unclipped SVG built from the unchanged BoltCCL mark, and the README and docs page that show them point at files that exist.
 
-No font and no network is needed: the checks read the committed SVG files and MANIFEST.json. The same file is used by all four TBCCL repositories.
+No font and no network is needed: the checks read the committed SVG files and MANIFEST.json. The same file is used by all four BoltCCL repositories.
 """
 import hashlib
 import json
@@ -18,7 +18,7 @@ PROJECTS = list(MANIFEST["projects"])
 SVG_NS = "{http://www.w3.org/2000/svg}"
 LAYOUTS = ("horizontal", "compact", "stacked")
 THEMES = ("light", "dark", "mono-black", "mono-white")
-MARK_SRC = (ROOT / "docs" / "_static" / "brand" / "tbccl-mark.svg").read_text()
+MARK_SRC = (ROOT / "docs" / "_static" / "brand" / "boltccl-mark.svg").read_text()
 STRANDS = re.findall(r'<path d="([^"]+)" fill="url', MARK_SRC)
 
 
@@ -43,7 +43,7 @@ class LockupFiles(unittest.TestCase):
         for f in lockup_files():
             text = f.read_text()
             for d in STRANDS:
-                self.assertIn(d, text, f"{f.name}: strand path differs from docs/_static/brand/tbccl-mark.svg")
+                self.assertIn(d, text, f"{f.name}: strand path differs from docs/_static/brand/boltccl-mark.svg")
 
     def test_portable_and_accessible(self):
         for f in lockup_files():
@@ -134,7 +134,7 @@ class Regeneration(unittest.TestCase):
     def test_matches_a_fresh_build(self):
         tool = ROOT / "branding" / "tools" / "build_lockups.py"
         if not tool.is_file():
-            self.skipTest("the generator lives in the tbccl repository")
+            self.skipTest("the generator lives in the boltccl repository")
         try:
             import fontTools  # noqa: F401
             import uharfbuzz  # noqa: F401

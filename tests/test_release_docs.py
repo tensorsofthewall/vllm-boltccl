@@ -1,7 +1,7 @@
-"""Regression tests of tools/check_release_docs.py. The file is kept identical in the four TBCCL release repositories.
+"""Regression tests of tools/check_release_docs.py. The file is kept identical in the four BoltCCL release repositories.
 
 Each test copies the repository's own README, docs, compatibility.json and tools/release_docs.json into a temporary directory, introduces one inconsistency (or one
-legitimate old reference) and runs the checker on the copy. The first scenario is the TBCCL v0.6.1 failure: the version was bumped everywhere except the README, the
+legitimate old reference) and runs the checker on the copy. The first scenario is the BoltCCL v0.6.1 failure: the version was bumped everywhere except the README, the
 homepage and the installation commands. Nothing here needs the network, a release, an artifact or a framework."""
 import json
 import os
@@ -166,29 +166,29 @@ class ReleaseDocs(unittest.TestCase):
         out = self.assertFails(f"says {CURRENT}; expected {nxt}", "--tag", f"v{nxt}")
         self.assertNotIn("INTEGRITY FAILURE: tag", out)
 
-    # The adapters bundle a TBCCL whose version is recorded and cross-checked against the TBCCL checkout.
-    @unittest.skipUnless("bundled_tbccl" in CONFIG.get("versions", {}), "TBCCL itself bundles nothing")
-    def test_bundled_tbccl_version_must_match_the_tbccl_checkout(self):
+    # The adapters bundle a BoltCCL whose version is recorded and cross-checked against the BoltCCL checkout.
+    @unittest.skipUnless("bundled_boltccl" in CONFIG.get("versions", {}), "BoltCCL itself bundles nothing")
+    def test_bundled_boltccl_version_must_match_the_boltccl_checkout(self):
         core = self.root / "core"
         core.mkdir()
-        bundled = CONFIG["versions"]["bundled_tbccl"]
+        bundled = CONFIG["versions"]["bundled_boltccl"]
         (core / "compatibility.json").write_text(json.dumps({"project": "boltccl", "package": {"development_version": bundled, "public_version": bundled}}))
-        code, out = self.run_checker("--tbccl-root", str(core))
+        code, out = self.run_checker("--boltccl-root", str(core))
         self.assertEqual(code, 0, out)
         (core / "compatibility.json").write_text(json.dumps({"project": "boltccl", "package": {"development_version": "9.9.9", "public_version": "9.9.9"}}))
-        self.assertFails(f"bundles TBCCL {bundled} but the TBCCL checkout is 9.9.9", "--tbccl-root", str(core))
+        self.assertFails(f"bundles BoltCCL {bundled} but the BoltCCL checkout is 9.9.9", "--boltccl-root", str(core))
 
-    @unittest.skipUnless("bundled_tbccl" in CONFIG.get("versions", {}), "TBCCL itself bundles nothing")
-    def test_the_bundled_tbccl_version_in_the_expected_output_must_be_the_recorded_one(self):
-        bundled = CONFIG["versions"]["bundled_tbccl"]
-        statement = next(s for s in CONFIG["statements"] if s["expect"] == "version:bundled_tbccl")
+    @unittest.skipUnless("bundled_boltccl" in CONFIG.get("versions", {}), "BoltCCL itself bundles nothing")
+    def test_the_bundled_boltccl_version_in_the_expected_output_must_be_the_recorded_one(self):
+        bundled = CONFIG["versions"]["bundled_boltccl"]
+        statement = next(s for s in CONFIG["statements"] if s["expect"] == "version:bundled_boltccl")
         text = (self.root / statement["file"]).read_text()
         m = re.search(statement["find"], text, re.M)
         self.edit(statement["file"], m.group(0), m.group(0).replace(bundled, "0.0.1"))
         self.assertFails(f"says 0.0.1; expected {bundled}")
 
-    # exo-tbccl: the current wheel and the wheel that the immutable fork tag installs are different on purpose.
-    @unittest.skipUnless(IS_EXO, "only exo-tbccl has a pinned older wheel")
+    # exo-boltccl: the current wheel and the wheel that the immutable fork tag installs are different on purpose.
+    @unittest.skipUnless(IS_EXO, "only exo-boltccl has a pinned older wheel")
     def test_the_fork_installing_the_older_wheel_is_accepted(self):
         pinned = CONFIG["versions"]["fork_extra_wheel"]
         self.assertNotEqual(pinned, CURRENT)
@@ -196,23 +196,23 @@ class ReleaseDocs(unittest.TestCase):
         code, out = self.run_checker("--tag", f"v{CURRENT}")
         self.assertEqual(code, 0, out)
 
-    @unittest.skipUnless(IS_EXO, "only exo-tbccl has a pinned older wheel")
+    @unittest.skipUnless(IS_EXO, "only exo-boltccl has a pinned older wheel")
     def test_confusing_the_current_wheel_with_the_fork_installed_wheel_fails(self):
         pinned, current = CONFIG["versions"]["fork_extra_wheel"], CURRENT
-        # The tbccl extra is said to install the current wheel, which the immutable tag cannot do.
-        self.edit("README.md", f"The `tbccl` extra installs the {pinned} release wheel", f"The `tbccl` extra installs the {current} release wheel")
+        # The boltccl extra is said to install the current wheel, which the immutable tag cannot do.
+        self.edit("README.md", f"The `boltccl` extra installs the {pinned} release wheel", f"The `boltccl` extra installs the {current} release wheel")
         self.assertFails(f"says {current}; expected {pinned}")
 
-    @unittest.skipUnless(IS_EXO, "only exo-tbccl has a pinned older wheel")
+    @unittest.skipUnless(IS_EXO, "only exo-boltccl has a pinned older wheel")
     def test_the_standalone_wheel_shown_with_the_older_version_fails(self):
         pinned, current = CONFIG["versions"]["fork_extra_wheel"], CURRENT
         self.edit("docs/getting-started/install.md", f"# {current} (True, '') for the {current} wheel", f"# {pinned} (True, '') for the {current} wheel")
         self.assertFails(f"says {pinned}; expected {current}")
 
-    @unittest.skipUnless(IS_EXO, "only exo-tbccl has a pinned older wheel")
+    @unittest.skipUnless(IS_EXO, "only exo-boltccl has a pinned older wheel")
     def test_a_manual_wheel_command_with_the_older_wheel_fails(self):
         pinned, current = CONFIG["versions"]["fork_extra_wheel"], CURRENT
-        self.edit("README.md", f"exo_tbccl-{current}-cp313-cp313-manylinux", f"exo_tbccl-{pinned}-cp313-cp313-manylinux", 1)
+        self.edit("README.md", f"exo_boltccl-{current}-cp313-cp313-manylinux", f"exo_boltccl-{pinned}-cp313-cp313-manylinux", 1)
         self.assertFails(f"archive or wheel name says {pinned}; expected {current}")
 
 

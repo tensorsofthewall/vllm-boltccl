@@ -1,4 +1,4 @@
-"""vllm-tbccl shutdown (vllm_tbccl.lifecycle): graceful and interrupted stops are tested separately, on purpose. The interrupted cases are real signals and real
+"""vllm-boltccl shutdown (vllm_boltccl.lifecycle): graceful and interrupted stops are tested separately, on purpose. The interrupted cases are real signals and real
 exits of real processes; none of them is made graceful, and the abrupt-peer-exit case keeps its error."""
 import json
 import os
@@ -41,9 +41,9 @@ def run_probe(tmp_path, mode, *, sig=None, env=None, bound=20, wait_rank0_only=T
     init = f"tcp://127.0.0.1:{_free_port()}"
     procs = []
     for rank in (0, 1):
-        e = dict(os.environ, VLLM_TBCCL_ENABLE="1", VLLM_TBCCL_PLATFORM="cpu", CUDA_VISIBLE_DEVICES="", TBCCL_LOCAL_ENDPOINT="127.0.0.1:0", RANK=str(rank),
-                 PIDFILE=pidfile, VLLM_TBCCL_EXIT_REPORT=prefix)
-        e.setdefault("VLLM_TBCCL_SHUTDOWN_HOOKS", "1")
+        e = dict(os.environ, VLLM_BOLTCCL_ENABLE="1", VLLM_BOLTCCL_PLATFORM="cpu", CUDA_VISIBLE_DEVICES="", BOLTCCL_LOCAL_ENDPOINT="127.0.0.1:0", RANK=str(rank),
+                 PIDFILE=pidfile, VLLM_BOLTCCL_EXIT_REPORT=prefix)
+        e.setdefault("VLLM_BOLTCCL_SHUTDOWN_HOOKS", "1")
         e.update(env or {})
         procs.append(subprocess.Popen([sys.executable, os.path.join(ROOT, "examples/shutdown_probe.py"), "--init", init, "--mode", mode, "--bound", str(bound)],
                                       env=e, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True))
@@ -67,10 +67,10 @@ def run_probe(tmp_path, mode, *, sig=None, env=None, bound=20, wait_rank0_only=T
 # ---------------------------------------------------------------- unit level: a fake native module, no processes
 @pytest.fixture
 def life(tmp_path, monkeypatch):
-    from vllm_tbccl import lifecycle
+    from vllm_boltccl import lifecycle
 
     lifecycle.reset_for_tests()
-    monkeypatch.setenv("VLLM_TBCCL_EXIT_REPORT", str(tmp_path / "rep"))
+    monkeypatch.setenv("VLLM_BOLTCCL_EXIT_REPORT", str(tmp_path / "rep"))
     from _lifecycle_child import install_fake
 
     marker = str(tmp_path / "marker")
@@ -121,10 +121,10 @@ class TestGraceful:
         assert doc["groups"][0]["ok"] is True and doc["groups"][0]["done"] is True
 
     def test_a_failing_group_is_recorded_and_does_not_stop_the_rest(self, tmp_path, monkeypatch):
-        from vllm_tbccl import lifecycle
+        from vllm_boltccl import lifecycle
 
         lifecycle.reset_for_tests()
-        monkeypatch.setenv("VLLM_TBCCL_EXIT_REPORT", str(tmp_path / "rep"))
+        monkeypatch.setenv("VLLM_BOLTCCL_EXIT_REPORT", str(tmp_path / "rep"))
 
         class N:
             ids = [(1, 0, 2), (2, 0, 2)]
@@ -149,7 +149,7 @@ class TestGraceful:
     @pytest.mark.parametrize("hooks", ["1", "0"])
     def test_two_processes_destroy_once_then_vllm_destroys(self, tmp_path, hooks):
         mode = "graceful" if hooks == "1" else "graceful_hooks_off"
-        outs, reps, _ = run_probe(tmp_path, mode, env={"VLLM_TBCCL_SHUTDOWN_HOOKS": hooks})
+        outs, reps, _ = run_probe(tmp_path, mode, env={"VLLM_BOLTCCL_SHUTDOWN_HOOKS": hooks})
         assert outs[0][0] == 0 and "rank 0 ok" in outs[0][1], outs[0][1][-2500:]
         doc = reps[[p for p in reps if reps[p]["events"] and "close_end" in _names(reps[p])][0]]
         n = _names(doc)
@@ -174,7 +174,7 @@ class TestInterrupted:
 
     def test_sigterm_without_the_hook_leaves_the_receive_blocked(self, tmp_path):
         """The mutant of 'remove the hook': with the automatic triggers off the same stop does not release the receive, and this test of the probe fails."""
-        outs, reps, pid = run_probe(tmp_path, "sigterm_blocked", sig=signal.SIGTERM, bound=15, env={"VLLM_TBCCL_SHUTDOWN_HOOKS": "0"})
+        outs, reps, pid = run_probe(tmp_path, "sigterm_blocked", sig=signal.SIGTERM, bound=15, env={"VLLM_BOLTCCL_SHUTDOWN_HOOKS": "0"})
         assert outs[0][0] != 0, "the probe passed without the hook: it does not test the hook"
 
     def test_sigkill_during_the_destroy_leaves_a_record_that_does_not_claim_a_close(self, tmp_path):
@@ -205,7 +205,7 @@ class TestInterrupted:
     def test_the_parent_that_force_kills_a_tree_records_who_it_killed(self, tmp_path):
         prefix = str(tmp_path / "rep")
         out = subprocess.run([sys.executable, os.path.join(ROOT, "tests/_lifecycle_tree.py")], cwd=ROOT, capture_output=True, text=True, timeout=120,
-                             env=dict(os.environ, PYTHONPATH=ROOT, VLLM_TBCCL_EXIT_REPORT=prefix, VLLM_TBCCL_ENABLE="1", VLLM_TBCCL_SHUTDOWN_HOOKS="1"))
+                             env=dict(os.environ, PYTHONPATH=ROOT, VLLM_BOLTCCL_EXIT_REPORT=prefix, VLLM_BOLTCCL_ENABLE="1", VLLM_BOLTCCL_SHUTDOWN_HOOKS="1"))
         assert out.returncode == 0, out.stdout[-1500:] + out.stderr[-1500:]
         child, grand, exitcode = (int(x) for x in out.stdout.split()[-3:])
         assert exitcode == -signal.SIGKILL
@@ -217,11 +217,11 @@ class TestInterrupted:
         import multiprocessing as mp
         import types
 
-        from vllm_tbccl import lifecycle
+        from vllm_boltccl import lifecycle
 
         lifecycle.reset_for_tests()
-        monkeypatch.setenv("VLLM_TBCCL_EXIT_REPORT", str(tmp_path / "rep"))
-        monkeypatch.setenv("VLLM_TBCCL_SHUTDOWN_HOOKS", "1")
+        monkeypatch.setenv("VLLM_BOLTCCL_EXIT_REPORT", str(tmp_path / "rep"))
+        monkeypatch.setenv("VLLM_BOLTCCL_SHUTDOWN_HOOKS", "1")
         ctx = mp.get_context("fork")
         procs = [ctx.Process(target=time.sleep, args=(60,)), ctx.Process(target=lambda: os._exit(7))]
         [p.start() for p in procs]
@@ -246,10 +246,10 @@ class TestInterrupted:
         lifecycle.reset_for_tests()
 
     def test_vllms_own_modules_are_patched_when_imported_after_install(self, tmp_path):
-        code = ("from vllm_tbccl import lifecycle; lifecycle.install(); import vllm.v1.utils as u, vllm.v1.executor.multiproc_executor as m; "
-                "print(getattr(u.kill_process_tree,'_vllm_tbccl_wrapped',False), getattr(m.WorkerProc.shutdown,'_vllm_tbccl_wrapped',False), getattr(m.MultiprocExecutor.shutdown,'_vllm_tbccl_wrapped',False))")
+        code = ("from vllm_boltccl import lifecycle; lifecycle.install(); import vllm.v1.utils as u, vllm.v1.executor.multiproc_executor as m; "
+                "print(getattr(u.kill_process_tree,'_vllm_boltccl_wrapped',False), getattr(m.WorkerProc.shutdown,'_vllm_boltccl_wrapped',False), getattr(m.MultiprocExecutor.shutdown,'_vllm_boltccl_wrapped',False))")
         out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, timeout=180,
-                             env=dict(os.environ, VLLM_TBCCL_EXIT_REPORT=str(tmp_path / "rep"), VLLM_TBCCL_SHUTDOWN_HOOKS="1", VLLM_TBCCL_ENABLE="1"))
+                             env=dict(os.environ, VLLM_BOLTCCL_EXIT_REPORT=str(tmp_path / "rep"), VLLM_BOLTCCL_SHUTDOWN_HOOKS="1", VLLM_BOLTCCL_ENABLE="1"))
         assert out.stdout.split()[-3:] == ["True", "True", "True"], out.stdout[-800:] + out.stderr[-800:]
 
     def test_parent_death_starts_the_destroy(self, tmp_path):
@@ -277,11 +277,11 @@ class TestInterrupted:
         assert "peer_closed_cleanly" not in json.dumps(reps[pid])
 
     def test_a_second_caller_does_not_hang_behind_a_stuck_destroy(self, tmp_path, monkeypatch):
-        from vllm_tbccl import lifecycle
+        from vllm_boltccl import lifecycle
         from _lifecycle_child import install_fake
 
         lifecycle.reset_for_tests()
-        monkeypatch.setenv("VLLM_TBCCL_EXIT_REPORT", str(tmp_path / "rep"))
+        monkeypatch.setenv("VLLM_BOLTCCL_EXIT_REPORT", str(tmp_path / "rep"))
         lc, calls = install_fake(str(tmp_path / "marker"), stall=3.0)
         monkeypatch.setattr(lifecycle, "WAIT_S", 0.5)
         t = threading.Thread(target=lc.shutdown_all, args=("first",))

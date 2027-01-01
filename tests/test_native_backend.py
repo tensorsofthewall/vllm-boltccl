@@ -1,6 +1,6 @@
-"""vllm-tbccl's own c10d backend, exercised through plain torch.distributed on loopback (no vLLM model, no torch-tbccl).
+"""vllm-boltccl's own c10d backend, exercised through plain torch.distributed on loopback (no vLLM model, no torch-boltccl).
 
-Needs the compiled vllm_tbccl._C (a build with TBCCL_ROOT); skipped when it is absent.
+Needs the compiled vllm_boltccl._C (a build with BOLTCCL_ROOT); skipped when it is absent.
 """
 import importlib.util
 import os
@@ -13,7 +13,7 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORKER = os.path.join(ROOT, "tests", "_worker_native.py")
 
-pytestmark = pytest.mark.skipif(importlib.util.find_spec("vllm_tbccl._C") is None, reason="vllm_tbccl._C is not built")
+pytestmark = pytest.mark.skipif(importlib.util.find_spec("vllm_boltccl._C") is None, reason="vllm_boltccl._C is not built")
 
 
 def _free_ports(n=4):
@@ -30,7 +30,7 @@ def _free_ports(n=4):
 
 def run_group(case, world, timeout=120):
     ports = _free_ports()
-    env = dict(os.environ, TBCCL_LOCAL_ENDPOINT="127.0.0.1:0", CUDA_VISIBLE_DEVICES="", OMP_NUM_THREADS="2")
+    env = dict(os.environ, BOLTCCL_LOCAL_ENDPOINT="127.0.0.1:0", CUDA_VISIBLE_DEVICES="", OMP_NUM_THREADS="2")
     procs = [subprocess.Popen([sys.executable, WORKER, "--case", case, "--rank", str(r), "--world", str(world), "--ports", ports], env=env,
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for r in range(world)]
     out = []
@@ -71,5 +71,5 @@ def test_subgroup_on_same_backend():
     run_group("subgroup", 3)
 
 
-def test_torch_tbccl_is_not_imported_by_the_backend():
+def test_torch_boltccl_is_not_imported_by_the_backend():
     run_group("independence", 2)

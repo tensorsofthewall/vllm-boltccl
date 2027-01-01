@@ -13,7 +13,7 @@
     "release_candidate": false,
     "target_release": "0.4.0",
     "released": false,
-    "note": "0.4.0 renames the distribution vllm-tbccl to vllm-boltccl (BoltCCL was formerly TBCCL; the import package vllm_tbccl, the backend name and every configuration interface are unchanged), bundles BoltCCL 0.8.0 built WITHOUT the native Verbs transport (vLLM stays on TCP in this release: no native code is linked and TBCCL_TRANSPORT=native fails closed), and carries the unpublished development changes since 0.3.1 (opt-in lifecycle shutdown hooks, peer-loss handling, gather refusal, static-link fix)."
+    "note": "0.4.0 renames the distribution vllm-boltccl to vllm-boltccl (BoltCCL was formerly BoltCCL; the import package vllm_boltccl, the backend name and every configuration interface are unchanged), bundles BoltCCL 0.8.0 built WITHOUT the native Verbs transport (vLLM stays on TCP in this release: no native code is linked and BOLTCCL_TRANSPORT=native fails closed), and carries the unpublished development changes since 0.3.1 (opt-in lifecycle shutdown hooks, peer-loss handling, gather refusal, static-link fix)."
   },
   "python": {
     "requires": ">=3.12,<3.14",
@@ -49,7 +49,7 @@
     }
   },
   "requires": {
-    "tbccl": {
+    "boltccl": {
       "c_abi": [
         1
       ],
@@ -74,7 +74,7 @@
       },
       "model": "Qwen3-0.6B",
       "python": "3.12",
-      "tbccl_wire_protocol": 4
+      "boltccl_wire_protocol": 4
     },
     {
       "name": "cuda-metal-thunderbolt",
@@ -94,7 +94,7 @@
       },
       "model": "Qwen3-0.6B",
       "python": "3.12",
-      "tbccl_wire_protocol": 4,
+      "boltccl_wire_protocol": 4,
       "needs": [
         "vllm-metal fork tensorsofthewall/vllm-metal at tag v0.31.0-tbccl1 (fa4f934586bc27ac974a54183237594d1dc28fc5; upstream v0.31.0 plus the transport seam)"
       ]
@@ -103,9 +103,9 @@
   "distribution": {
     "name": "vllm-boltccl",
     "replaces": [
-      "vllm-tbccl"
+      "vllm-boltccl"
     ],
-    "import_name": "vllm_tbccl"
+    "import_name": "vllm_boltccl"
   },
   "transport": {
     "policy": "tcp",

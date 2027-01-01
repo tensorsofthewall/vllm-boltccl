@@ -6,7 +6,7 @@ import time
 
 
 def install_fake(marker, stall=0.0):
-    from vllm_tbccl import lifecycle
+    from vllm_boltccl import lifecycle
 
     calls = []
 
@@ -31,8 +31,8 @@ def install_fake(marker, stall=0.0):
 
 
 def child(marker, report):
-    os.environ["VLLM_TBCCL_EXIT_REPORT"] = report
-    os.environ["VLLM_TBCCL_SHUTDOWN_HOOKS"] = "1"
+    os.environ["VLLM_BOLTCCL_EXIT_REPORT"] = report
+    os.environ["VLLM_BOLTCCL_SHUTDOWN_HOOKS"] = "1"
     lifecycle, calls = install_fake(marker)
     lifecycle.install()   # starts the parent watch: this process is a multiprocessing child
     t0 = time.monotonic()

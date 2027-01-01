@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The two release-preflight checks that need GitHub. This file is kept identical in the four TBCCL release repositories.
+"""The two release-preflight checks that need GitHub. This file is kept identical in the four BoltCCL release repositories.
 
     preflight_checks.py tag-free TAG      the intended tag must not exist yet (release tags are immutable and are never recreated)
     preflight_checks.py artifacts TAG     a successful release-artifacts run must exist for exactly this commit (GITHUB_SHA), and the artifacts it built must have the

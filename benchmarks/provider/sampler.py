@@ -2,7 +2,7 @@
 
     python sampler.py --role NAME --interval 1.0 --link-interface IFACE --expect-addresses A,B [--gpu] [--thermal]
 
-Prints one ``TBCCL_VLLM_SAMPLE <json>`` line per interval until it is terminated: CPU and memory of the vLLM process tree, the data interface's counters, the TCP connection
+Prints one ``BOLTCCL_VLLM_SAMPLE <json>`` line per interval until it is terminated: CPU and memory of the vLLM process tree, the data interface's counters, the TCP connection
 census of the vLLM processes (classified as link, loopback or other), and, where available, GPU utilisation, memory, temperature and throttle reasons (nvidia-smi) and the
 CPU's thermal zones and throttle counter. Everything is read-only; nothing is configured, and no temperature ever stops a run.
 
@@ -19,7 +19,7 @@ import subprocess
 import sys
 import time
 
-PREFIX = "TBCCL_VLLM_SAMPLE"
+PREFIX = "BOLTCCL_VLLM_SAMPLE"
 EXIT_ENGINE_LOST = 7
 
 

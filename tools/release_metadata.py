@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Release metadata for CI-built artifacts. This file is kept identical in the four TBCCL repositories.
+"""Release metadata for CI-built artifacts. This file is kept identical in the four BoltCCL repositories.
 
     release_metadata.py sums DIR                      write DIR/SHA256SUMS for every file in DIR (sorted, sha256sum format) and verify it
     release_metadata.py sbom ARTIFACT --out FILE ...  write an SPDX 2.3 JSON document that describes one artifact
     release_metadata.py check-sbom FILE ARTIFACT      sanity-check an SBOM against the artifact it describes
     release_metadata.py compare A B                   compare two wheels or archives member by member
 
-The SBOM names the artifact (SHA-256), its version and licence, the commit it was built from, what is statically linked into it (a TBCCL archive given with
+The SBOM names the artifact (SHA-256), its version and licence, the commit it was built from, what is statically linked into it (a BoltCCL archive given with
 --core-archive, and the static CUDA runtime when --bundles-cuda-runtime says it is in the artifact) and what it depends on at run time (the wheel's Requires-Dist).
 Everything is derived from the artifact and from flags; nothing is taken from the machine, so the output is the same wherever it is generated.
 """
@@ -49,15 +49,15 @@ def cmd_sums(args):
 
 
 def read_metadata(path):
-    """(kind, name, version, license, requires, extra) of a wheel, sdist or TBCCL native archive."""
+    """(kind, name, version, license, requires, extra) of a wheel, sdist or BoltCCL native archive."""
     if path.endswith(".whl"):
         z = zipfile.ZipFile(path)
         meta = z.read(next(n for n in z.namelist() if n.endswith(".dist-info/METADATA"))).decode()
         kind = "wheel"
-    elif path.endswith(".tar.gz") and os.path.basename(path).startswith("tbccl-"):
+    elif path.endswith(".tar.gz") and os.path.basename(path).startswith("boltccl-"):
         t = tarfile.open(path)
-        info = json.load(t.extractfile(next(m for m in t.getmembers() if m.name.endswith("share/tbccl/BUILDINFO.json"))))
-        return "archive", "tbccl", info["public_version"], "Apache-2.0", [], info
+        info = json.load(t.extractfile(next(m for m in t.getmembers() if m.name.endswith("share/boltccl/BUILDINFO.json"))))
+        return "archive", "boltccl", info["public_version"], "Apache-2.0", [], info
     elif path.endswith(".tar.gz"):
         t = tarfile.open(path)
         meta = t.extractfile(next(m for m in t.getmembers() if m.name.endswith("/PKG-INFO"))).read().decode()
@@ -93,7 +93,7 @@ def cmd_sbom(args):
     core = None
     if args.core_archive:
         ckind, cname, cver, clic, _, cinfo = read_metadata(args.core_archive)
-        core = {"SPDXID": "SPDXRef-Package-tbccl-core", "name": "tbccl", "versionInfo": cver, "supplier": "NOASSERTION", "filesAnalyzed": False, "downloadLocation": "NOASSERTION",
+        core = {"SPDXID": "SPDXRef-Package-boltccl-core", "name": "boltccl", "versionInfo": cver, "supplier": "NOASSERTION", "filesAnalyzed": False, "downloadLocation": "NOASSERTION",
                 "licenseConcluded": "Apache-2.0", "licenseDeclared": "Apache-2.0", "copyrightText": "NOASSERTION",
                 "checksums": [{"algorithm": "SHA256", "checksumValue": sha256_file(args.core_archive)}],
                 "sourceInfo": f"native archive {os.path.basename(args.core_archive)} built from commit {cinfo.get('commit', 'unknown')}"}
@@ -119,7 +119,7 @@ def cmd_sbom(args):
         rels.append({"spdxElementId": "SPDXRef-Package-main", "relationshipType": "DEPENDS_ON", "relatedSpdxElement": dep["SPDXID"]})
     doc = {"spdxVersion": "SPDX-2.3", "dataLicense": "CC0-1.0", "SPDXID": "SPDXRef-DOCUMENT", "name": f"{base}-sbom",
            "documentNamespace": f"https://github.com/tensorsofthewall/{args.repo}/spdx/{base}-{digest}",
-           "creationInfo": {"created": created, "creators": ["Tool: tbccl-release-metadata"]}, "packages": pkgs, "relationships": rels}
+           "creationInfo": {"created": created, "creators": ["Tool: boltccl-release-metadata"]}, "packages": pkgs, "relationships": rels}
     if licenses:
         doc["hasExtractedLicensingInfos"] = licenses
     with open(args.out, "w") as f:
@@ -201,7 +201,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("sums"); s.add_argument("dir"); s.set_defaults(f=cmd_sums)
     s = sub.add_parser("sbom"); s.add_argument("artifact"); s.add_argument("--out", required=True); s.add_argument("--repo", required=True); s.add_argument("--commit", required=True)
-    s.add_argument("--epoch", required=True, help="creation time, ISO 8601 UTC (use the commit time)"); s.add_argument("--homepage"); s.add_argument("--core-archive", help="the TBCCL native archive that is statically linked into the artifact")
+    s.add_argument("--epoch", required=True, help="creation time, ISO 8601 UTC (use the commit time)"); s.add_argument("--homepage"); s.add_argument("--core-archive", help="the BoltCCL native archive that is statically linked into the artifact")
     s.add_argument("--bundles-cuda-runtime", action="store_true", help="the artifact contains the static CUDA runtime (libcudart_static)"); s.set_defaults(f=cmd_sbom)
     s = sub.add_parser("check-sbom"); s.add_argument("sbom"); s.add_argument("artifact"); s.set_defaults(f=cmd_check_sbom)
     s = sub.add_parser("compare"); s.add_argument("a"); s.add_argument("b"); s.add_argument("--strict", action="store_true")

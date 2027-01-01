@@ -18,7 +18,7 @@ The model fits on one device, so these numbers show what a pipeline costs and ho
 |---|---|---|
 | machine | Intel Core i7-12800HX laptop, NVIDIA RTX 3070 Ti Laptop GPU (8 GiB), CUDA 13, EndeavourOS, Linux 6.18 LTS | Apple M4 Mac mini, 16 GiB unified memory, macOS 26.5.1 |
 | link | one direct Thunderbolt 4 cable, IP over Thunderbolt, MTU 9000, TCP/IPv4 | |
-| software | vLLM 0.31.0, vllm-tbccl 0.2.0, TBCCL 0.6.0 (C ABI 1, wire protocol 4), PyTorch 2.13.0 | the maintained vllm-metal fork (tag `v0.31.0-tbccl1`), MLX 0.32.1 |
+| software | vLLM 0.31.0, vllm-boltccl 0.2.0, BoltCCL 0.6.0 (C ABI 1, wire protocol 4), PyTorch 2.13.0 | the maintained vllm-metal fork (tag `v0.31.0-tbccl1`), MLX 0.32.1 |
 | model and engine | Qwen3-0.6B, bf16, PP=2, TP=1, eager mode, no async scheduling, no prefix caching, prompts of exact token length | |
 
 **Hardware health.** The Linux host was booted with `pci=noaer`, so PCIe Advanced Error Reporting was disabled for the whole campaign. Do not read these results as "zero PCIe errors". The statement that holds is: *AER unavailable; no detected link-state or interface-health regression under the available checks.*
@@ -89,7 +89,7 @@ The chart keeps the slower pipeline in view on purpose. Pipeline parallelism let
 
 ## The pipeline boundary
 
-The exchange at the stage boundary through vllm-tbccl's own backend, measured without an engine, took 0.64 to 0.69 ms with CUDA first and 0.79 to 0.82 ms with the CPU stage first. This is a **round trip of a tensor dictionary** (four point-to-point messages). One-way latency was not measured and must not be derived by halving.
+The exchange at the stage boundary through vllm-boltccl's own backend, measured without an engine, took 0.64 to 0.69 ms with CUDA first and 0.79 to 0.82 ms with the CPU stage first. This is a **round trip of a tensor dictionary** (four point-to-point messages). One-way latency was not measured and must not be derived by halving.
 
 ## Prefill
 

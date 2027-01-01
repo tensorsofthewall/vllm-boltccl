@@ -30,6 +30,6 @@ This is a volunteer-maintained project. Reports are acknowledged on a best-effor
 
 ## Scope
 
-This policy covers the vLLM platform plugin and the patch files under vllm_tbccl/patches/. Bugs in the plugin code and in the patch files under vllm_tbccl/patches/ are in scope. Behavior of vLLM, vllm-metal or BoltCCL themselves should be reported to those projects.
+This policy covers the vLLM platform plugin and the patch files under vllm_boltccl/patches/. Bugs in the plugin code and in the patch files under vllm_boltccl/patches/ are in scope. Behavior of vLLM, vllm-metal or BoltCCL themselves should be reported to those projects.
 
 The supported deployment assumptions are described in the security model in the documentation: BoltCCL assumes trusted peers on a trusted network.

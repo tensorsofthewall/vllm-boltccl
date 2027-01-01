@@ -2,19 +2,19 @@
 
 ## What it is
 
-vllm-boltccl is a vLLM **platform plugin**. When it is enabled (`VLLM_TBCCL_ENABLE=1`), vLLM keeps using its normal CUDA or CPU platform but runs its pipeline-parallel device groups and control groups over a `tbccl` torch.distributed backend. That backend is a small native c10d module bundled in the wheel and linked statically to [libtbccl](https://boltccl.tensorsofthewall.com/en/latest/)'s stable C ABI, so a pipeline can cross machines that NCCL and Gloo cannot join: a Linux host with an NVIDIA GPU and a Mac.
+vllm-boltccl is a vLLM **platform plugin**. When it is enabled (`VLLM_BOLTCCL_ENABLE=1`), vLLM keeps using its normal CUDA or CPU platform but runs its pipeline-parallel device groups and control groups over a `boltccl` torch.distributed backend. That backend is a small native c10d module bundled in the wheel and linked statically to [libboltccl](https://boltccl.tensorsofthewall.com/en/latest/)'s stable C ABI, so a pipeline can cross machines that NCCL and Gloo cannot join: a Linux host with an NVIDIA GPU and a Mac.
 
 ```text
 vLLM (device groups, PP)
   |
-vllm-boltccl     platform plugin + bundled "tbccl" c10d backend (this package)
+vllm-boltccl     platform plugin + bundled "boltccl" c10d backend (this package)
   |
-libtbccl       transport, collectives, CUDA staging (statically linked, C ABI v1)
+libboltccl       transport, collectives, CUDA staging (statically linked, C ABI v1)
   |
 TCP / Thunderbolt 4
 ```
 
-vllm-boltccl does **not** use or require torch-boltccl. The two projects are peers over libtbccl.
+vllm-boltccl does **not** use or require torch-boltccl. The two projects are peers over libboltccl.
 
 ## What it does for you
 
@@ -26,7 +26,7 @@ vllm-boltccl does **not** use or require torch-boltccl. The two projects are pee
 
 | Piece | Owner |
 |---|---|
-| transport, collectives, CUDA staging | **libtbccl** (tbccl) |
+| transport, collectives, CUDA staging | **libboltccl** (boltccl) |
 | the vLLM plugin, device communicator, thin worker subclasses, the bundled c10d backend, the Metal transport and boundary codecs | **vllm-boltccl** |
 | a generic pluggable pipeline-transport seam in vllm-metal | a maintained fork tag, `tensorsofthewall/vllm-metal@v0.31.0-tbccl1`, with a reference copy of the change carried in this package ([patch workflow](../guides/patches.md)); meant to be proposed upstream |
 | scheduling, the multi-node executor, worker-death detection | **upstream vLLM** |

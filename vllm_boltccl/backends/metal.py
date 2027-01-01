@@ -1,12 +1,12 @@
-"""TBCCLMetalPipelineTransport: vllm-metal's pipeline-parallel activation transport over torch.distributed / ProcessGroupTBCCL.
+"""BOLTCCLMetalPipelineTransport: vllm-metal's pipeline-parallel activation transport over torch.distributed / ProcessGroupBOLTCCL.
 
     mx.array (evaluated)  ->  zero-copy CPU torch alias (DLPack, vllm-metal's own bridge)  ->  dist.send/recv on the PP device group
-                          ->  ProcessGroupTBCCL  ->  libtbccl
+                          ->  ProcessGroupBOLTCCL  ->  libboltccl
 
 No NumPy staging, no bytes copy, no mx.distributed ring. The wire format is exactly the ring transport's: one row-major
 ``(n_tokens, hidden)`` array per boundary in the stage compute dtype. Both calls complete before returning (the pipeline boundary needs
-the activation anyway); ``recv`` returns the very MLX array whose storage TBCCL wrote into. Imports of mlx / vllm_metal are lazy so
-importing vllm_tbccl on Linux never needs them.
+the activation anyway); ``recv`` returns the very MLX array whose storage BoltCCL wrote into. Imports of mlx / vllm_metal are lazy so
+importing vllm_boltccl on Linux never needs them.
 """
 import os
 
@@ -21,41 +21,41 @@ from .codecs import codec_for
 
 
 def _csum(t) -> int | None:
-    """Opt-in (VLLM_TBCCL_CHECKSUM=1) byte-sum of a CPU alias, to prove sender/receiver bytes are identical (diagnostic only)."""
-    if os.environ.get("VLLM_TBCCL_CHECKSUM", "0") in ("", "0"):
+    """Opt-in (VLLM_BOLTCCL_CHECKSUM=1) byte-sum of a CPU alias, to prove sender/receiver bytes are identical (diagnostic only)."""
+    if os.environ.get("VLLM_BOLTCCL_CHECKSUM", "0") in ("", "0"):
         return None
     return int(t.view(torch.uint8).to(torch.int64).sum().item())
 
 
-class TBCCLMetalPipelineTransport:
+class BOLTCCLMetalPipelineTransport:
     def __init__(self, rank: int, size: int, peer_ips=None) -> None:
         from vllm.distributed import get_pp_group
 
         pp = get_pp_group()
         if pp.world_size != size or pp.rank_in_group != rank:
             raise RuntimeError(
-                f"vllm-tbccl: PP group (rank {pp.rank_in_group}/{pp.world_size}) does not match pipeline stages ({rank}/{size})")
+                f"vllm-boltccl: PP group (rank {pp.rank_in_group}/{pp.world_size}) does not match pipeline stages ({rank}/{size})")
         backend = dist.get_backend(pp.device_group)
-        if backend != "tbccl":
+        if backend != "boltccl":
             raise RuntimeError(
-                f"vllm-tbccl: the PP device group must use the 'tbccl' backend (got {backend!r}); set VLLM_METAL_DIST_BACKEND=tbccl")
+                f"vllm-boltccl: the PP device group must use the 'boltccl' backend (got {backend!r}); set VLLM_METAL_DIST_BACKEND=boltccl")
         self.rank, self.size = rank, size
         self._group = pp.device_group
         self._cpu_group = pp.cpu_group
         self._ranks = pp.ranks
         # Peer discovery through the c10d Store (no collective): an upstream vLLM peer publishes its device type when its
-        # TBCCLDeviceCommunicator is built; a vllm-metal peer's transport publishes "metal".
+        # BOLTCCLDeviceCommunicator is built; a vllm-metal peer's transport publishes "metal".
         publish_kind(pp.ranks[rank], "metal")
         self.peer_kind = peer_kind(pp.ranks[1 - rank])
         self._zeros = {}
         install_step_timing()
         self._packed = None        # this step's actual row order [(request_id, n_rows), ...] (set by begin_step)
         self._codec = None
-        # Receive-buffer pool (VLLM_TBCCL_RECV_POOL=1, off by default): decode-sized upstream receives reuse one MLX buffer per
+        # Receive-buffer pool (VLLM_BOLTCCL_RECV_POOL=1, off by default): decode-sized upstream receives reuse one MLX buffer per
         # (tensor, shape, dtype) instead of paying mx.zeros + mx.eval per tensor per step (~1.3 ms measured in vLLM
         # pipeline-parallel study).
-        self._pool_on = os.environ.get("VLLM_TBCCL_RECV_POOL", "0") not in ("", "0")
-        self._pool_max_rows = int(os.environ.get("VLLM_TBCCL_RECV_POOL_MAX_ROWS", "64"))
+        self._pool_on = os.environ.get("VLLM_BOLTCCL_RECV_POOL", "0") not in ("", "0")
+        self._pool_max_rows = int(os.environ.get("VLLM_BOLTCCL_RECV_POOL_MAX_ROWS", "64"))
         self._pool = {}
 
     def _recv_buffer(self, key, shape, dtype):
@@ -77,11 +77,11 @@ class TBCCLMetalPipelineTransport:
     @property
     def codec(self):
         if self._codec is None:
-            arch = os.environ.get("VLLM_TBCCL_ARCHITECTURE")
+            arch = os.environ.get("VLLM_BOLTCCL_ARCHITECTURE")
             if not arch:
                 raise RuntimeError(
-                    "vllm-tbccl: the model architecture is unknown to the Metal pipeline transport; start with `vllm serve <local model dir>` "
-                    "or set VLLM_TBCCL_ARCHITECTURE (e.g. Qwen3ForCausalLM)")
+                    "vllm-boltccl: the model architecture is unknown to the Metal pipeline transport; start with `vllm serve <local model dir>` "
+                    "or set VLLM_BOLTCCL_ARCHITECTURE (e.g. Qwen3ForCausalLM)")
             self._codec = codec_for([arch])
         return self._codec
 
@@ -90,7 +90,7 @@ class TBCCLMetalPipelineTransport:
 
         t = mlx_to_torch(x, device="cpu")
         if not t.is_contiguous():
-            raise ValueError("vllm-tbccl: pipeline activations must be row-major contiguous (no hidden copy is made)")
+            raise ValueError("vllm-boltccl: pipeline activations must be row-major contiguous (no hidden copy is made)")
         return t
 
     def send(self, x, dst: int):
@@ -112,7 +112,7 @@ class TBCCLMetalPipelineTransport:
         alias = self._alias(x)
         t_alias = diag.now_ns()
         cs = _csum(alias)
-        dist.send(alias, dst=self._ranks[dst], group=self._group)   # blocking: x/alias stay referenced until TBCCL is done
+        dist.send(alias, dst=self._ranks[dst], group=self._group)   # blocking: x/alias stay referenced until BoltCCL is done
         t_done = diag.now_ns()
         diag.record("metal_send", alias.nbytes, alias.shape, alias.dtype, t_entry, t_done, csum=cs,
                     eval_us=(t_eval - t_entry) / 1e3, alias_us=(t_alias - t_eval) / 1e3, pg_us=(t_done - t_alias) / 1e3)
@@ -135,7 +135,7 @@ class TBCCLMetalPipelineTransport:
         return out                                   # the SAME array whose storage was written; the next Metal stage consumes it
 
     def close(self) -> None:
-        # Idempotent destroy of this process's TBCCL groups (the transport's own group is one of them); see lifecycle.py.
+        # Idempotent destroy of this process's BoltCCL groups (the transport's own group is one of them); see lifecycle.py.
         from .. import lifecycle
 
         if lifecycle.hooks_enabled():
@@ -194,14 +194,14 @@ class TBCCLMetalPipelineTransport:
         source = [v for k, v in meta if k == roworder.ROW_ORDER_KEY]
         if len(source) != 1:
             raise roworder.RowOrderError(
-                "vllm-tbccl: the upstream pipeline peer did not send its row order (a vllm-tbccl without the row-order protocol); "
-                "both stages must run the same vllm-tbccl version")
+                "vllm-boltccl: the upstream pipeline peer did not send its row order (a vllm-boltccl without the row-order protocol); "
+                "both stages must run the same vllm-boltccl version")
         source = roworder.normalize(source[0], "received row order")
         meta = [(k, v) for k, v in meta if k != roworder.ROW_ORDER_KEY]
         names = [k for k, _ in meta]
         if sorted(names) != sorted(self.codec.keys):
             raise NotImplementedError(
-                f"vllm-tbccl: the {self.codec.name} boundary codec expects IntermediateTensors {list(self.codec.keys)}; peer sent {names}")
+                f"vllm-boltccl: the {self.codec.name} boundary codec expects IntermediateTensors {list(self.codec.keys)}; peer sent {names}")
         tdt = self._torch_dtype(dtype)
         got = {}
         alloc_ns = 0
@@ -209,7 +209,7 @@ class TBCCLMetalPipelineTransport:
         for key, md in meta:
             if tuple(md.size) != tuple(shape) or md.dtype != tdt:
                 raise RuntimeError(
-                    f"vllm-tbccl: boundary mismatch for {key}: peer sent {tuple(md.size)} {md.dtype}, stage expects {tuple(shape)} {tdt}")
+                    f"vllm-boltccl: boundary mismatch for {key}: peer sent {tuple(md.size)} {md.dtype}, stage expects {tuple(shape)} {tdt}")
             t_a = diag.now_ns()
             m = self._recv_buffer(key, tuple(shape), dtype)
             alias = self._alias(m)
@@ -242,7 +242,7 @@ class TBCCLMetalPipelineTransport:
         """This step's order, consumed by the one boundary crossing of the step (a stale order is never reused)."""
         order, self._packed = self._packed, None
         if order is None:
-            raise roworder.RowOrderError("vllm-tbccl: a pipeline activation crossed the stage boundary before begin_step() set this step's row order")
+            raise roworder.RowOrderError("vllm-boltccl: a pipeline activation crossed the stage boundary before begin_step() set this step's row order")
         return order
 
     def _take(self, x, idx):
@@ -252,13 +252,13 @@ class TBCCLMetalPipelineTransport:
 
 
 def install_step_timing() -> None:
-    """Diagnostic only (VLLM_TBCCL_TRACE_STEPS=1): time MetalModelRunner's forward-build (includes the blocking PP recv) and sampling
+    """Diagnostic only (VLLM_BOLTCCL_TRACE_STEPS=1): time MetalModelRunner's forward-build (includes the blocking PP recv) and sampling
     (waits for the GPU) phases per step, same-process clock. Not part of the integration's behavior."""
-    if os.environ.get("VLLM_TBCCL_TRACE_STEPS", "0") in ("", "0"):
+    if os.environ.get("VLLM_BOLTCCL_TRACE_STEPS", "0") in ("", "0"):
         return
     from vllm_metal.v1.model_runner import MetalModelRunner
 
-    if getattr(MetalModelRunner, "_tbccl_timed", False):
+    if getattr(MetalModelRunner, "_boltccl_timed", False):
         return
     for name, label in (("_start_paged_forward", "step_forward"), ("_sample_tokens", "step_sample")):
         orig = getattr(MetalModelRunner, name)
@@ -274,4 +274,4 @@ def install_step_timing() -> None:
             return wrapped
 
         setattr(MetalModelRunner, name, make())
-    MetalModelRunner._tbccl_timed = True
+    MetalModelRunner._boltccl_timed = True

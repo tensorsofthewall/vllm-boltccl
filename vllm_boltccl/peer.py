@@ -10,10 +10,10 @@ def _store():
 
 
 def publish_kind(global_rank: int, kind: str) -> None:
-    _store().set(f"vllm_tbccl/kind/{global_rank}", kind)
+    _store().set(f"vllm_boltccl/kind/{global_rank}", kind)
 
 
 def peer_kind(peer_global_rank: int, timeout_s: float = 300.0) -> str:
-    key = f"vllm_tbccl/kind/{peer_global_rank}"
+    key = f"vllm_boltccl/kind/{peer_global_rank}"
     _store().wait([key], datetime.timedelta(seconds=timeout_s))
     return _store().get(key).decode()

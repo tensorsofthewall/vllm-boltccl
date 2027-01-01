@@ -1,13 +1,13 @@
-"""Bit-exact integrity probe of the CUDA <-> Metal stage boundary (real vllm-tbccl on both sides, no model).
+"""Bit-exact integrity probe of the CUDA <-> Metal stage boundary (real vllm-boltccl on both sides, no model).
 
-    CUDA host : VLLM_TBCCL_ENABLE=1 TBCCL_LOCAL_ENDPOINT=<ip>:0 python metal_integrity_probe.py --role cuda  --rank R --init tcp://<rank0 ip>:<port>
-    Mac       : VLLM_TBCCL_ENABLE=1 VLLM_TBCCL_BACKEND=metal VLLM_TBCCL_ARCHITECTURE=Qwen3ForCausalLM TBCCL_LOCAL_ENDPOINT=<ip>:0 python metal_integrity_probe.py --role metal --rank 1-R ...
+    CUDA host : VLLM_BOLTCCL_ENABLE=1 BOLTCCL_LOCAL_ENDPOINT=<ip>:0 python metal_integrity_probe.py --role cuda  --rank R --init tcp://<rank0 ip>:<port>
+    Mac       : VLLM_BOLTCCL_ENABLE=1 VLLM_BOLTCCL_BACKEND=metal VLLM_BOLTCCL_ARCHITECTURE=Qwen3ForCausalLM BOLTCCL_LOCAL_ENDPOINT=<ip>:0 python metal_integrity_probe.py --role metal --rank 1-R ...
 
-The CUDA rank is a real vLLM GroupCoordinator (``send_tensor_dict`` / ``recv_tensor_dict`` through TBCCLDeviceCommunicator); the Metal rank is the real
-``TBCCLMetalPipelineTransport`` (zero-copy MLX alias, boundary codec). Payloads are exact integer patterns (representable in bf16) built on the sending device:
+The CUDA rank is a real vLLM GroupCoordinator (``send_tensor_dict`` / ``recv_tensor_dict`` through BOLTCCLDeviceCommunicator); the Metal rank is the real
+``BOLTCCLMetalPipelineTransport`` (zero-copy MLX alias, boundary codec). Payloads are exact integer patterns (representable in bf16) built on the sending device:
   CUDA -> Metal: {hidden_states = A, residual = B}; Metal must receive x = A + B bit for bit (the codec's add is exact for |A|,|B| <= 125),
   Metal -> CUDA: x; CUDA must receive hidden_states == x and residual == 0 bit for bit.
-The rows belong to up to three requests that the two stages order DIFFERENTLY (the CUDA stage's input-batch order is the reverse of the Metal stage's packed order), so every transfer also exercises the explicit row-order protocol (vllm_tbccl.roworder): the activation must arrive in the receiver's own row order, bit for bit.
+The rows belong to up to three requests that the two stages order DIFFERENTLY (the CUDA stage's input-batch order is the reverse of the Metal stage's packed order), so every transfer also exercises the explicit row-order protocol (vllm_boltccl.roworder): the activation must arrive in the receiver's own row order, bit for bit.
 Sizes are the pipeline's real shapes (decode 1 row, prefill 3..512 rows, hidden 1024, bf16), with random compute-like gaps. Any altered element is a failure.
 """
 import argparse
@@ -22,9 +22,9 @@ import types
 import torch
 import torch.distributed as dist
 
-from vllm_tbccl._backend import register_backend
+from vllm_boltccl._backend import register_backend
 
-register_backend()  # the bundled "tbccl" c10d backend
+register_backend()  # the bundled "boltccl" c10d backend
 from vllm.config import VllmConfig, set_current_vllm_config
 from vllm.distributed import parallel_state as ps
 from vllm.platforms import current_platform
@@ -81,23 +81,23 @@ first_bad = None
 
 with set_current_vllm_config(VllmConfig()):
     ps.init_distributed_environment(world_size=2, rank=rank, distributed_init_method=a.init, local_rank=0,
-                                    backend=os.environ.get("VLLM_METAL_DIST_BACKEND", "tbccl") if a.role == "metal" else current_platform.dist_backend)
+                                    backend=os.environ.get("VLLM_METAL_DIST_BACKEND", "boltccl") if a.role == "metal" else current_platform.dist_backend)
     ps.initialize_model_parallel(tensor_model_parallel_size=1, pipeline_model_parallel_size=2)
     pp = ps.get_pp_group()
     print(f"rank {rank}: role={a.role} platform={type(current_platform).__name__} device_group={dist.get_backend(pp.device_group)}", flush=True)
     if a.role == "metal":
         import mlx.core as mx
 
-        from vllm_tbccl.backends.metal import TBCCLMetalPipelineTransport
+        from vllm_boltccl.backends.metal import BOLTCCLMetalPipelineTransport
 
-        tr = TBCCLMetalPipelineTransport(rank=rank, size=2)
+        tr = BOLTCCLMetalPipelineTransport(rank=rank, size=2)
         assert tr.peer_kind in ("cuda", "cpu"), tr.peer_kind   # an upstream vLLM peer (cpu only in the local loopback validation)
     dev = pp.device
     if a.role == "cuda":
-        from vllm_tbccl import roworder
-        from vllm_tbccl.worker import install_group_row_order_hooks
+        from vllm_boltccl import roworder
+        from vllm_boltccl.worker import install_group_row_order_hooks
 
-        install_group_row_order_hooks(pp)   # what the vllm-tbccl CUDA worker installs at its first step
+        install_group_row_order_hooks(pp)   # what the vllm-boltccl CUDA worker installs at its first step
 
         def begin_cuda_step(cuda_order):
             runner = types.SimpleNamespace(input_batch=types.SimpleNamespace(req_ids=[r for r, _ in cuda_order], num_reqs=len(cuda_order)))
@@ -125,7 +125,7 @@ with set_current_vllm_config(VllmConfig()):
         assert err is not None, "the operation completed although the peer is gone"
         # Failure semantics, not wording: a transport-level peer-loss error (recv: peer closed; send: Broken pipe / Connection reset; communicator failure).
         # The gate accepts the class only if this time is not before the CUDA rank's recorded exit time.
-        from vllm_tbccl.peerloss import peer_loss_class
+        from vllm_boltccl.peerloss import peer_loss_class
 
         klass = peer_loss_class(err)
         print(f"rank {rank} {a.mode}: peer-loss class={klass} at {time.time():.3f}", flush=True)
@@ -178,7 +178,7 @@ with set_current_vllm_config(VllmConfig()):
                             stats["elements_bad"] += bad
                             first_bad = first_bad or ("cuda_to_metal", tokens, it, sender)
     ev = []  # the bundled backend keeps no per-operation timeline
-    res = {"rank": rank, "role": a.role, "stats": stats, "first_bad": first_bad, "tbccl_trace_events": len(ev)}
+    res = {"rank": rank, "role": a.role, "stats": stats, "first_bad": first_bad, "boltccl_trace_events": len(ev)}
     print("RESULT", json.dumps(res), flush=True)
     if a.out:
         json.dump(res, open(f"{a.out}.rank{rank}.json", "w"))

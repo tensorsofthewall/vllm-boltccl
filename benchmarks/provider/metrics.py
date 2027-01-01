@@ -20,7 +20,7 @@ from __future__ import annotations
 import json
 import math
 
-TIMELINE_SCHEMA = "tbccl-vllm-request/1"
+TIMELINE_SCHEMA = "boltccl-vllm-request/1"
 MIN_SAMPLES = {"p50": 1, "p90": 10, "p95": 20, "p99": 100}  # a percentile is reported only with enough observations to mean something
 
 

@@ -1,6 +1,6 @@
-"""Local two-process test of TBCCLMetalPipelineTransport (run on the Mac; needs mlx + vllm-metal).
+"""Local two-process test of BOLTCCLMetalPipelineTransport (run on the Mac; needs mlx + vllm-metal).
 
-rank 0 plays an UPSTREAM vLLM stage (CPU platform + TBCCLDeviceCommunicator, vLLM's tensor-dict wire); rank 1 is the Metal stage using the
+rank 0 plays an UPSTREAM vLLM stage (CPU platform + BOLTCCLDeviceCommunicator, vLLM's tensor-dict wire); rank 1 is the Metal stage using the
 transport. Checks, exactly: upstream -> metal (hidden_states + residual summed, rows permuted from the upstream's ACTUAL input-batch order into
 the Metal packed order) and metal -> upstream (the Metal rows, in packed order with the order attached, are put back into the upstream input-batch
 order). The upstream input-batch order is deliberately different from the scheduler-output order. Also a raw Metal<->Metal exchange when
@@ -13,9 +13,9 @@ import types
 
 import torch
 
-from vllm_tbccl._backend import register_backend
+from vllm_boltccl._backend import register_backend
 
-register_backend()  # the bundled "tbccl" c10d backend
+register_backend()  # the bundled "boltccl" c10d backend
 from vllm.config import VllmConfig, set_current_vllm_config
 from vllm.distributed import parallel_state as ps
 from vllm.platforms import current_platform
@@ -29,15 +29,15 @@ rank = a.rank
 H = 576
 
 with set_current_vllm_config(VllmConfig()):
-    ps.init_distributed_environment(world_size=2, rank=rank, distributed_init_method=a.init, local_rank=0, backend="tbccl")
+    ps.init_distributed_environment(world_size=2, rank=rank, distributed_init_method=a.init, local_rank=0, backend="boltccl")
     ps.initialize_model_parallel(tensor_model_parallel_size=1, pipeline_model_parallel_size=2)
     pp = ps.get_pp_group()
     metal_side = rank == 1 or a.mode == "raw"
     if metal_side:
         import mlx.core as mx
-        from vllm_tbccl.backends.metal import TBCCLMetalPipelineTransport
+        from vllm_boltccl.backends.metal import BOLTCCLMetalPipelineTransport
 
-        tr = TBCCLMetalPipelineTransport(rank=rank, size=2, peer_ips=None)
+        tr = BOLTCCLMetalPipelineTransport(rank=rank, size=2, peer_ips=None)
         print(f"rank {rank}: peer_kind={tr.peer_kind}", flush=True)
 
     # request layout used by the test. The scheduler output lists new requests A(3 tok), B(2 tok) then cached C(1), D(1) (7 rows); the upstream
@@ -55,7 +55,7 @@ with set_current_vllm_config(VllmConfig()):
 
     if a.mode == "upstream":
         if rank == 0:       # upstream stage: send {hidden_states, residual}, then receive the Metal stage's reply
-            from vllm_tbccl import roworder
+            from vllm_boltccl import roworder
             runner = types.SimpleNamespace(input_batch=types.SimpleNamespace(req_ids=batch_order, num_reqs=len(batch_order)))
             roworder.STATE.begin_step(runner, sched)
             hs, rs = rows(10), rows(100)

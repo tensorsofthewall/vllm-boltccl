@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Checks that the release-specific statements of the documentation describe the release the source reports. This file is kept identical in the four TBCCL
+"""Checks that the release-specific statements of the documentation describe the release the source reports. This file is kept identical in the four BoltCCL
 release repositories; what differs between them is only tools/release_docs.json.
 
     check_release_docs.py                  the current branch: the documentation must describe the package version of the source and compatibility.json
     check_release_docs.py --tag v0.2.1     the intended release: additionally, the tag must be the package version, so a version bump whose README, homepage or
                                            installation commands still describe the previous release fails before anything is tagged
-    check_release_docs.py --tbccl-root DIR adapters: the TBCCL that the wheel bundles (versions.bundled_tbccl) must be the version of that TBCCL checkout
+    check_release_docs.py --boltccl-root DIR adapters: the BoltCCL that the wheel bundles (versions.bundled_boltccl) must be the version of that BoltCCL checkout
 
 The intended version comes from compatibility.json (which the source-agreement checker verifies against the source), never from release/ecosystem.json, which is
 only updated after a release is published. The check needs no network, no release and no asset.
@@ -13,7 +13,7 @@ only updated after a release is published. The check needs no network, no releas
 It does not reject every old version number. It looks at the places where a version is a promise about *this* release:
   * the download, tag and source-archive URLs of this repository, and every archive or wheel name built from release_assets in compatibility.json;
   * the statements listed in tools/release_docs.json (the status line, the homepage, the expected output of a version command), each of which must be found
-    and must carry the expected version: the current release, or a named other version such as the TBCCL a wheel bundles or the wheel an immutable tag installs.
+    and must carry the expected version: the current release, or a named other version such as the BoltCCL a wheel bundles or the wheel an immutable tag installs.
 Everything else (changelog sections, benchmark and validation records, comparisons, warnings about superseded releases) is left alone. A deliberate older
 reference inside a scanned file is declared in "allow" with the reason, so it is visible in review.
 """
@@ -134,7 +134,7 @@ class Checker:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--tag")
-    ap.add_argument("--tbccl-root")
+    ap.add_argument("--boltccl-root")
     ap.add_argument("--root", default=str(ROOT))
     args = ap.parse_args()
     root = Path(args.root)
@@ -150,10 +150,10 @@ def main():
         if (root / rel).exists():
             crs.run_script(root, rel, rep, "source agreement")
             break
-    if args.tbccl_root and "bundled_tbccl" in config.get("versions", {}):
-        core = crs.package_version(mc.load_json(Path(args.tbccl_root) / "compatibility.json"))
-        if core != config["versions"]["bundled_tbccl"]:
-            rep.add(mc.INTEGRITY, f"{CONFIG} says the wheel bundles TBCCL {config['versions']['bundled_tbccl']} but the TBCCL checkout is {core}")
+    if args.boltccl_root and "bundled_boltccl" in config.get("versions", {}):
+        core = crs.package_version(mc.load_json(Path(args.boltccl_root) / "compatibility.json"))
+        if core != config["versions"]["bundled_boltccl"]:
+            rep.add(mc.INTEGRITY, f"{CONFIG} says the wheel bundles BoltCCL {config['versions']['bundled_boltccl']} but the BoltCCL checkout is {core}")
     checker = Checker(root, manifest, config, rep, version)
     scanned = checker.files()
     for rel, text in scanned:

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""The canonical release-state check of a TBCCL repository. This file is kept identical in the four TBCCL release repositories.
+"""The canonical release-state check of a BoltCCL repository. This file is kept identical in the four BoltCCL release repositories.
 
     check_release_state.py                       offline consistency of the version, the compatibility manifest, the CHANGELOG and the framework pins
     check_release_state.py --tag v0.2.0          additionally: the tag name must agree with the package version and the release state
     check_release_state.py --require-released    additionally: the manifest must say the version is released (use on main after a release)
-    check_release_state.py --tbccl-root DIR      adapters: the TBCCL checkout the artifact will be built against must have the expected C ABI and wire protocol, must
+    check_release_state.py --boltccl-root DIR      adapters: the BoltCCL checkout the artifact will be built against must have the expected C ABI and wire protocol, must
                                                  not be older than the minimum package, and must be a stable version when this adapter version is stable
 
 It reads the manifest and calls the repository's own source-agreement checker and, where one exists, the framework-pin checker; it publishes and changes
@@ -62,11 +62,11 @@ def check_manifest(manifest, rep, tag=None, require_released=False):
     if manifest.get("project") == "boltccl":
         wire = manifest.get("wire_protocol", {}).get("version")
         if abi != 1 or wire != 4:
-            rep.add(mc.INTEGRITY, f"TBCCL C ABI {abi!r} / wire protocol {wire!r}, expected 1 / 4")
+            rep.add(mc.INTEGRITY, f"BoltCCL C ABI {abi!r} / wire protocol {wire!r}, expected 1 / 4")
     else:
-        req = manifest.get("requires_tbccl") or manifest.get("requires", {}).get("tbccl")
+        req = manifest.get("requires_boltccl") or manifest.get("requires", {}).get("boltccl")
         if not req:
-            rep.add(mc.INTEGRITY, "the manifest does not record the TBCCL line it requires")
+            rep.add(mc.INTEGRITY, "the manifest does not record the BoltCCL line it requires")
         else:
             if req.get("c_abi") != [1]:
                 rep.add(mc.INTEGRITY, f"requires C ABI {req.get('c_abi')!r}, expected [1]")
@@ -74,7 +74,7 @@ def check_manifest(manifest, rep, tag=None, require_released=False):
                 rep.add(mc.INTEGRITY, f"requires wire protocol {req['wire_protocol']!r}, expected [4]")
             minimum = req.get("minimum_package")
             if minimum is not None and (not mc.split_version(minimum) or mc.split_version(minimum)[3]):
-                rep.add(mc.INTEGRITY, f"minimum TBCCL package {minimum!r} must be a stable version")
+                rep.add(mc.INTEGRITY, f"minimum BoltCCL package {minimum!r} must be a stable version")
     if released:
         templates = manifest.get("release_assets")
         if not templates or not all("{version}" in t for t in templates):
@@ -83,23 +83,23 @@ def check_manifest(manifest, rep, tag=None, require_released=False):
 
 
 def check_core(manifest, core_root, rep):
-    """The TBCCL core that an adapter artifact is about to be built against."""
+    """The BoltCCL core that an adapter artifact is about to be built against."""
     core = mc.load_json(Path(core_root) / "compatibility.json")
     if core.get("project") != "boltccl":
-        rep.add(mc.INTEGRITY, f"{core_root} is not a TBCCL checkout")
+        rep.add(mc.INTEGRITY, f"{core_root} is not a BoltCCL checkout")
         return
-    req = manifest.get("requires_tbccl") or manifest.get("requires", {}).get("tbccl") or {}
+    req = manifest.get("requires_boltccl") or manifest.get("requires", {}).get("boltccl") or {}
     version = package_version(core)
     parts, minimum = mc.split_version(version), mc.split_version(req.get("minimum_package", "0.0.0"))
     if core["c_abi"]["version"] not in req.get("c_abi", []):
-        rep.add(mc.INTEGRITY, f"TBCCL core has C ABI {core['c_abi']['version']}, the adapter requires {req.get('c_abi')}")
+        rep.add(mc.INTEGRITY, f"BoltCCL core has C ABI {core['c_abi']['version']}, the adapter requires {req.get('c_abi')}")
     if "wire_protocol" in req and core["wire_protocol"]["version"] not in req["wire_protocol"]:
-        rep.add(mc.INTEGRITY, f"TBCCL core has wire protocol {core['wire_protocol']['version']}, the adapter requires {req['wire_protocol']}")
+        rep.add(mc.INTEGRITY, f"BoltCCL core has wire protocol {core['wire_protocol']['version']}, the adapter requires {req['wire_protocol']}")
     if parts and minimum and parts[:3] < minimum[:3]:
-        rep.add(mc.INTEGRITY, f"TBCCL core {version} is older than the required minimum {req.get('minimum_package')}")
+        rep.add(mc.INTEGRITY, f"BoltCCL core {version} is older than the required minimum {req.get('minimum_package')}")
     if parts and parts[3] and manifest["package"].get("release_candidate") is False:
-        rep.add(mc.INTEGRITY, f"a stable adapter release cannot be built against the TBCCL release candidate {version}")
-    rep.ok(f"TBCCL core {version}: C ABI {core['c_abi']['version']}, wire protocol {core['wire_protocol']['version']}")
+        rep.add(mc.INTEGRITY, f"a stable adapter release cannot be built against the BoltCCL release candidate {version}")
+    rep.ok(f"BoltCCL core {version}: C ABI {core['c_abi']['version']}, wire protocol {core['wire_protocol']['version']}")
 
 
 def check_changelog(root, version, released, rep):
@@ -130,7 +130,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--tag")
     ap.add_argument("--require-released", action="store_true")
-    ap.add_argument("--tbccl-root")
+    ap.add_argument("--boltccl-root")
     ap.add_argument("--root", default=str(ROOT))
     args = ap.parse_args()
     root = Path(args.root)
@@ -143,8 +143,8 @@ def main():
     if version:
         check_changelog(root, version, manifest["package"].get("released") is True, rep)
         rep.ok(f"{manifest['project']} {version}: released={manifest['package'].get('released')}")
-    if args.tbccl_root:
-        check_core(manifest, args.tbccl_root, rep)
+    if args.boltccl_root:
+        check_core(manifest, args.boltccl_root, rep)
     for rel in SOURCE_CHECKERS:
         if (root / rel).exists():
             run_script(root, rel, rep, "source agreement")

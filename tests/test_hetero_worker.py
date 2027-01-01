@@ -2,7 +2,7 @@
 import pytest
 
 pytest.importorskip("vllm")
-from vllm_tbccl.worker import KIND_LAYOUTS, restrict_layouts  # noqa: E402
+from vllm_boltccl.worker import KIND_LAYOUTS, restrict_layouts  # noqa: E402
 
 DEFAULT = ["LBNHC", "LBHNC", "BLNHC", "BLHNC", "BHLNC", "LHBNC"]
 

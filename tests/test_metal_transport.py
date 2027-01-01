@@ -1,4 +1,4 @@
-"""Mac-only: TBCCLMetalPipelineTransport against an upstream-style peer and a Metal peer (two local processes)."""
+"""Mac-only: BOLTCCLMetalPipelineTransport against an upstream-style peer and a Metal peer (two local processes)."""
 import os
 import socket
 import subprocess
@@ -17,11 +17,11 @@ def _run(mode, plats):
         port = s.getsockname()[1]
     procs = []
     for rank in (0, 1):
-        env = dict(os.environ, RANK=str(rank), TBCCL_LOCAL_ENDPOINT="127.0.0.1:0", VLLM_TBCCL_ENABLE="1",
-                   VLLM_TBCCL_BACKEND=plats[rank], VLLM_TBCCL_PLATFORM="cpu", VLLM_CPU_GROUP_BACKEND="tbccl",
+        env = dict(os.environ, RANK=str(rank), BOLTCCL_LOCAL_ENDPOINT="127.0.0.1:0", VLLM_BOLTCCL_ENABLE="1",
+                   VLLM_BOLTCCL_BACKEND=plats[rank], VLLM_BOLTCCL_PLATFORM="cpu", VLLM_CPU_GROUP_BACKEND="boltccl",
                    # torch mode must own the platform: with vllm-metal also installed, vLLM refuses two active platform plugins
-                   # unless VLLM_PLUGINS selects one. Metal mode keeps both listed: vllm-tbccl declines, vllm-metal owns the platform.
-                   VLLM_PLUGINS="tbccl" if plats[rank] == "torch" else "metal,tbccl")
+                   # unless VLLM_PLUGINS selects one. Metal mode keeps both listed: vllm-boltccl declines, vllm-metal owns the platform.
+                   VLLM_PLUGINS="boltccl" if plats[rank] == "torch" else "metal,boltccl")
         procs.append(subprocess.Popen([sys.executable, os.path.join(ROOT, "examples/metal_transport_smoke.py"), "--init",
                                        f"tcp://127.0.0.1:{port}", "--mode", mode], env=env, stdout=subprocess.PIPE,
                                       stderr=subprocess.STDOUT, text=True))

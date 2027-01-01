@@ -1,4 +1,4 @@
-"""TBCCLDeviceCommunicator: a vLLM DeviceCommunicator over torch.distributed with the ProcessGroupTBCCL device group.
+"""BOLTCCLDeviceCommunicator: a vLLM DeviceCommunicator over torch.distributed with the ProcessGroupBOLTCCL device group.
 
 It owns no transport and no algorithm. It never touches NCCL/PyNccl/custom all-reduce. Besides the base-class send/recv/
 broadcast (already plain torch.distributed on `device_group`) it provides the communicator-supplied tensor-dict fast
@@ -9,7 +9,7 @@ pipeline neighbours:
                              allocates a tensor of the *sender's* device type.
   this class (any rank):     same wire format, but the receiver allocates on ITS OWN device, and the sender labels each
                              tensor with the PEER's device type (exchanged once at construction) so a generic-path peer
-                             allocates correctly. Tensors always travel over the device (TBCCL) group, never gloo.
+                             allocates correctly. Tensors always travel over the device (BoltCCL) group, never gloo.
 
 Operations vLLM does not need for PP=2/TP=1 raise NotImplementedError.
 """
@@ -24,17 +24,17 @@ from . import roworder
 from .wire import recv_object, send_object
 
 
-class TBCCLDeviceCommunicator(DeviceCommunicatorBase):
+class BOLTCCLDeviceCommunicator(DeviceCommunicatorBase):
     supports_tensor_dict = True
 
     def __init__(self, cpu_group, device=None, device_group=None, unique_name="", **kwargs):
         super().__init__(cpu_group, device, device_group, unique_name, **kwargs)
         if self.world_size != 2:
             raise NotImplementedError(
-                f"TBCCLDeviceCommunicator supports 2-rank groups only (group {unique_name!r} has {self.world_size})")
+                f"BOLTCCLDeviceCommunicator supports 2-rank groups only (group {unique_name!r} has {self.world_size})")
         backend = dist.get_backend(device_group) if device_group is not None else None
-        if backend != "tbccl":
-            raise RuntimeError(f"TBCCLDeviceCommunicator needs a device_group created with backend 'tbccl' (got {backend})")
+        if backend != "boltccl":
+            raise RuntimeError(f"BOLTCCLDeviceCommunicator needs a device_group created with backend 'boltccl' (got {backend})")
         publish_kind(self.global_rank, self.device.type)
         _install_step_timing()
         self._peer_device_type = None
@@ -46,7 +46,7 @@ class TBCCLDeviceCommunicator(DeviceCommunicatorBase):
             self._peer_device_type = peer_kind(self.ranks[1 - self.rank_in_group])
         return self._peer_device_type
 
-    # -- plain tensor ops (all over the TBCCL device group) ------------------------------------------------------------
+    # -- plain tensor ops (all over the BoltCCL device group) ------------------------------------------------------------
     def all_reduce(self, input_):
         # DeviceCommunicatorBase.all_reduce (vLLM 0.30.0) is in place and returns its input; keep that contract.
         t0 = diag.now_ns()
@@ -84,16 +84,16 @@ class TBCCLDeviceCommunicator(DeviceCommunicatorBase):
         return torch.cat(outs, dim=dim)
 
     def reduce_scatter(self, input_, dim=-1):
-        raise NotImplementedError("vllm-tbccl: reduce_scatter is not implemented (not used by PP=2/TP=1)")
+        raise NotImplementedError("vllm-boltccl: reduce_scatter is not implemented (not used by PP=2/TP=1)")
 
     def gather(self, input_, dst=0, dim=-1):
-        raise NotImplementedError("vllm-tbccl: gather is not implemented")
+        raise NotImplementedError("vllm-boltccl: gather is not implemented")
 
     def all_gatherv(self, *a, **k):
-        raise NotImplementedError("vllm-tbccl: all_gatherv is not implemented")
+        raise NotImplementedError("vllm-boltccl: all_gatherv is not implemented")
 
     def reduce_scatterv(self, *a, **k):
-        raise NotImplementedError("vllm-tbccl: reduce_scatterv is not implemented")
+        raise NotImplementedError("vllm-boltccl: reduce_scatterv is not implemented")
 
     # -- tensor-dict fast path -----------------------------------------------------------------------------------------
     def _send_object(self, obj, dst):
@@ -136,23 +136,23 @@ class TBCCLDeviceCommunicator(DeviceCommunicatorBase):
         if self.peer_device_type == "metal":
             if order is None:
                 raise roworder.RowOrderError(
-                    "vllm-tbccl: the Metal pipeline peer did not send its row order (a vllm-tbccl without the row-order protocol); "
-                    "both stages must run the same vllm-tbccl version")
+                    "vllm-boltccl: the Metal pipeline peer did not send its row order (a vllm-boltccl without the row-order protocol); "
+                    "both stages must run the same vllm-boltccl version")
             roworder.STATE.peer_order = order      # consumed by the worker once the runner has updated its input batch
         elif order is not None:
-            raise roworder.RowOrderError("vllm-tbccl: an upstream pipeline peer sent a Metal row order")
+            raise roworder.RowOrderError("vllm-boltccl: an upstream pipeline peer sent a Metal row order")
         return out
 
 
 def _install_step_timing() -> None:
-    """Diagnostic only (VLLM_TBCCL_TRACE_STEPS=1): time each worker execute_model step (same-process clock) on non-CUDA ranks."""
+    """Diagnostic only (VLLM_BOLTCCL_TRACE_STEPS=1): time each worker execute_model step (same-process clock) on non-CUDA ranks."""
     import os
 
-    if os.environ.get("VLLM_TBCCL_TRACE_STEPS", "0") in ("", "0"):
+    if os.environ.get("VLLM_BOLTCCL_TRACE_STEPS", "0") in ("", "0"):
         return
     from vllm.v1.worker.gpu_worker import Worker
 
-    if getattr(Worker, "_tbccl_timed", False):
+    if getattr(Worker, "_boltccl_timed", False):
         return
     orig = Worker.execute_model
 
@@ -164,4 +164,4 @@ def _install_step_timing() -> None:
             diag.record("step_execute", 0, (0,), "n/a", t0, diag.now_ns())
 
     Worker.execute_model = wrapped
-    Worker._tbccl_timed = True
+    Worker._boltccl_timed = True

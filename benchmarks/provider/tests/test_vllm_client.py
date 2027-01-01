@@ -160,7 +160,7 @@ def run_client(tmp_path, workload, port, phases, reference=None, **extra):
 
     def parse(prefix):
         return [json.loads(line[len(prefix) + 1:]) for line in lines if line.startswith(prefix + " ")]
-    return code, parse("TBCCL_VLLM_BENCH"), parse("TBCCL_VLLM_RAW"), parse("TBCCL_VLLM_REFERENCE")
+    return code, parse("BOLTCCL_VLLM_BENCH"), parse("BOLTCCL_VLLM_RAW"), parse("BOLTCCL_VLLM_REFERENCE")
 
 
 def make_reference(tmp_path, workload, port, tie_positions=()):

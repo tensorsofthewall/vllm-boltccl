@@ -1,5 +1,5 @@
 """Unit tests of the maintenance tooling (tools/maint_common.py, check_release_state.py, verify_public_release.py, check_links.py and, where present,
-check_ecosystem_manifest.py and check_framework_pin.py). The file is kept identical in the four TBCCL release repositories; parts that belong to one repository are
+check_ecosystem_manifest.py and check_framework_pin.py). The file is kept identical in the four BoltCCL release repositories; parts that belong to one repository are
 skipped elsewhere. Nothing here needs the network: GitHub access is replaced by fakes."""
 import copy
 import importlib.util
@@ -60,10 +60,10 @@ class ReleaseState(unittest.TestCase):
     def setUp(self):
         self.rs = load("check_release_state")
         self.stable = {
-            "project": "torch-tbccl",
+            "project": "torch-boltccl",
             "package": {"development_version": "0.2.0", "release_candidate": False, "target_release": "0.2.0", "released": True},
-            "requires_tbccl": {"minimum_package": "0.6.0", "c_abi": [1], "wire_protocol": [4]},
-            "release_assets": ["torch_tbccl-{version}-x.whl"],
+            "requires_boltccl": {"minimum_package": "0.6.0", "c_abi": [1], "wire_protocol": [4]},
+            "release_assets": ["torch_boltccl-{version}-x.whl"],
         }
 
     def run_state(self, manifest, **kw):
@@ -98,10 +98,10 @@ class ReleaseState(unittest.TestCase):
 
     def test_wrong_abi_and_wire(self):
         m = copy.deepcopy(self.stable)
-        m["requires_tbccl"]["c_abi"] = [2]
+        m["requires_boltccl"]["c_abi"] = [2]
         self.assertEqual(self.run_state(m), mc.INTEGRITY)
         m = copy.deepcopy(self.stable)
-        m["requires_tbccl"]["wire_protocol"] = [5]
+        m["requires_boltccl"]["wire_protocol"] = [5]
         self.assertEqual(self.run_state(m), mc.INTEGRITY)
         core = {"project": "boltccl", "package": {"development_version": "0.6.0", "public_version": "0.6.0", "release_candidate": False, "target_release": "0.6.0", "released": True},
                 "c_abi": {"version": 1}, "wire_protocol": {"version": 5}, "release_assets": ["a-{version}"]}
@@ -129,7 +129,7 @@ class ReleaseState(unittest.TestCase):
 
     def test_missing_requirement_and_assets(self):
         m = copy.deepcopy(self.stable)
-        del m["requires_tbccl"]
+        del m["requires_boltccl"]
         self.assertEqual(self.run_state(m), mc.INTEGRITY)
         m = copy.deepcopy(self.stable)
         del m["release_assets"]
@@ -232,14 +232,14 @@ class Links(unittest.TestCase):
 
     def test_classes(self):
         cl = load("check_links")
-        self.assertEqual(cl.classify("https://github.com/tensorsofthewall/tbccl"), "critical")
+        self.assertEqual(cl.classify("https://github.com/tensorsofthewall/boltccl"), "critical")
         self.assertEqual(cl.classify("https://boltccl.tensorsofthewall.com/en/latest/"), "critical")
         self.assertEqual(cl.classify("https://example.org/x"), "skip")
         self.assertEqual(cl.classify("https://www.python.org/"), "external")
         self.assertEqual(cl.classify("../x.md"), "internal")
 
 
-@unittest.skipUnless((TOOLS / "check_ecosystem_manifest.py").exists(), "tbccl only")
+@unittest.skipUnless((TOOLS / "check_ecosystem_manifest.py").exists(), "boltccl only")
 class Ecosystem(unittest.TestCase):
     def setUp(self):
         self.em = load("check_ecosystem_manifest")
@@ -256,30 +256,30 @@ class Ecosystem(unittest.TestCase):
 
     def test_rc_is_refused(self):
         e = copy.deepcopy(self.eco)
-        e["vllm_tbccl"]["version"] = "0.2.0rc2"
-        e["vllm_tbccl"]["tag"] = "v0.2.0rc2"
+        e["vllm_boltccl"]["version"] = "0.2.0rc2"
+        e["vllm_boltccl"]["tag"] = "v0.2.0rc2"
         self.assertEqual(self.offline(e), mc.INTEGRITY)
 
     def test_tag_version_mismatch(self):
         e = copy.deepcopy(self.eco)
-        e["torch_tbccl"]["tag"] = "v0.2.1"
+        e["torch_boltccl"]["tag"] = "v0.2.1"
         self.assertEqual(self.offline(e), mc.INTEGRITY)
 
     def test_invalid_sha(self):
-        for path in (("tbccl", "commit"), ("vllm_tbccl", "metal_sha"), ("exo_tbccl", "exo_sha")):
+        for path in (("boltccl", "commit"), ("vllm_boltccl", "metal_sha"), ("exo_boltccl", "exo_sha")):
             e = copy.deepcopy(self.eco)
             e[path[0]][path[1]] = e[path[0]][path[1]][:39]
             self.assertEqual(self.offline(e), mc.INTEGRITY, path)
 
     def test_missing_fork_tag_field(self):
-        for who, key in (("vllm_tbccl", "metal_tag"), ("exo_tbccl", "exo_tag")):
+        for who, key in (("vllm_boltccl", "metal_tag"), ("exo_boltccl", "exo_tag")):
             e = copy.deepcopy(self.eco)
             del e[who][key]
             self.assertEqual(self.offline(e), mc.INTEGRITY)
 
     def test_moving_fork_ref_is_refused(self):
         e = copy.deepcopy(self.eco)
-        e["exo_tbccl"]["exo_tag"] = "main"
+        e["exo_boltccl"]["exo_tag"] = "main"
         self.assertEqual(self.offline(e), mc.INTEGRITY)
 
     def test_wrong_abi_and_wire(self):
@@ -336,7 +336,7 @@ class FrameworkPin(unittest.TestCase):
         self.assertEqual(self.offline(m), mc.INTEGRITY)
 
     def eco_entry(self, **change):
-        key = "vllm_tbccl" if self.key == "vllm_metal" else "exo_tbccl"
+        key = "vllm_boltccl" if self.key == "vllm_metal" else "exo_boltccl"
         p = self.pin
         if self.key == "exo":
             mine = {"exo_repo": p["fork"], "exo_tag": p["fork_tag"], "exo_sha": p["fork_revision"], "exo_upstream_base": p["upstream_base"]}
@@ -408,7 +408,7 @@ class FrameworkPin(unittest.TestCase):
 
     def test_diff_normalization_ignores_mail_headers(self):
         if self.key != "vllm_metal":
-            self.skipTest("vllm-tbccl only")
+            self.skipTest("vllm-boltccl only")
         body = "diff --git a/x b/x\nindex 1..2 100644\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n"
         mail = "From " + "0" * 40 + " Mon Sep 17 00:00:00 2001\nSubject: [PATCH] x\n---\n x | 2 +-\n\n" + body + "-- \n2.43.0\n\n"
         self.assertEqual(self.fp.normalize_diff(mail), self.fp.normalize_diff(body.replace("index 1..2", "index 9..8")))

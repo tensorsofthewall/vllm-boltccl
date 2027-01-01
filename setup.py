@@ -1,6 +1,6 @@
-"""Build vllm_tbccl._C against an INSTALLED BoltCCL prefix (TBCCL_ROOT).
+"""Build vllm_boltccl._C against an INSTALLED BoltCCL prefix (BOLTCCL_ROOT).
 
-Never reaches into the TBCCL source tree: only <TBCCL_ROOT>/include/tbccl
+Never reaches into the BoltCCL source tree: only <BOLTCCL_ROOT>/include/boltccl
 and the installed library are used.
 """
 import glob
@@ -19,42 +19,42 @@ TESTED_WIRE_PROTOCOL = (4,)
 
 
 def fail(msg):
-    sys.exit(f"vllm-tbccl: {msg}")
+    sys.exit(f"vllm-boltccl: {msg}")
 
 
 def check_compatibility(root, inc):
-    """Refuse a TBCCL prefix whose C ABI this package does not support (the extension is linked statically, so the headers decide what runs)."""
-    hdr = os.path.join(inc, "tbccl", "tbccl.h")
-    m = os.path.isfile(hdr) and re.search(r"#\s*define\s+TBCCL_C_ABI_VERSION\s+(\d+)", open(hdr).read())
+    """Refuse a BoltCCL prefix whose C ABI this package does not support (the extension is linked statically, so the headers decide what runs)."""
+    hdr = os.path.join(inc, "boltccl", "boltccl.h")
+    m = os.path.isfile(hdr) and re.search(r"#\s*define\s+BOLTCCL_C_ABI_VERSION\s+(\d+)", open(hdr).read())
     if not m:
-        fail(f"{hdr} does not define TBCCL_C_ABI_VERSION; {root} is not a TBCCL prefix this package can build against (needs TBCCL >= 0.6.0)")
+        fail(f"{hdr} does not define BOLTCCL_C_ABI_VERSION; {root} is not a BoltCCL prefix this package can build against (needs BoltCCL >= 0.6.0)")
     abi = int(m.group(1))
     if abi not in SUPPORTED_C_ABI:
-        fail(f"the TBCCL prefix {root} has C ABI {abi}; this vllm-tbccl supports C ABI {list(SUPPORTED_C_ABI)}. "
-             "Point TBCCL_ROOT at a compatible prefix (or use a vllm-tbccl release that supports this ABI).")
-    w = re.search(r"kWireProtocolVersion\s*=\s*(\d+)", open(os.path.join(inc, "tbccl", "rank_directory.hpp")).read())
+        fail(f"the BoltCCL prefix {root} has C ABI {abi}; this vllm-boltccl supports C ABI {list(SUPPORTED_C_ABI)}. "
+             "Point BOLTCCL_ROOT at a compatible prefix (or use a vllm-boltccl release that supports this ABI).")
+    w = re.search(r"kWireProtocolVersion\s*=\s*(\d+)", open(os.path.join(inc, "boltccl", "rank_directory.hpp")).read())
     if not w:
-        fail(f"cannot read the wire protocol version from {inc}/tbccl/rank_directory.hpp")
+        fail(f"cannot read the wire protocol version from {inc}/boltccl/rank_directory.hpp")
     if int(w.group(1)) not in TESTED_WIRE_PROTOCOL:
-        print(f"vllm-tbccl: warning: wire protocol {w.group(1)} of this prefix has not been tested (tested: {list(TESTED_WIRE_PROTOCOL)})")
+        print(f"vllm-boltccl: warning: wire protocol {w.group(1)} of this prefix has not been tested (tested: {list(TESTED_WIRE_PROTOCOL)})")
     return abi, int(w.group(1))
 
 
-def find_tbccl():
-    root = os.environ.get("TBCCL_ROOT")
+def find_boltccl():
+    root = os.environ.get("BOLTCCL_ROOT")
     if not root:
-        fail("TBCCL_ROOT is not set. Point it at an installed TBCCL prefix, e.g.\n"
-             "  TBCCL_ROOT=/path/to/tbccl-install uv pip install -e . --no-build-isolation")
+        fail("BOLTCCL_ROOT is not set. Point it at an installed BoltCCL prefix, e.g.\n"
+             "  BOLTCCL_ROOT=/path/to/boltccl-install uv pip install -e . --no-build-isolation")
     root = os.path.abspath(root)
     inc = os.path.join(root, "include")
-    if not os.path.isfile(os.path.join(inc, "tbccl", "communicator.hpp")):
-        fail(f"{inc}/tbccl/communicator.hpp not found; TBCCL_ROOT is not an installed TBCCL prefix")
+    if not os.path.isfile(os.path.join(inc, "boltccl", "communicator.hpp")):
+        fail(f"{inc}/boltccl/communicator.hpp not found; BOLTCCL_ROOT is not an installed BoltCCL prefix")
 
     _, wire = check_compatibility(root, inc)
 
     libs = []
     for libdir in ("lib", "lib64"):
-        for name in ("libtbccl_c.a", "libtbccl.a"):  # static link order: the C ABI layer, then the core it wraps
+        for name in ("libboltccl_c.a", "libboltccl.a"):  # static link order: the C ABI layer, then the core it wraps
             p = os.path.join(root, libdir, name)
             if os.path.isfile(p):
                 libs.append(p)
@@ -62,29 +62,29 @@ def find_tbccl():
             break
         libs = []
     if not libs:
-        fail(f"libtbccl_c.a and libtbccl.a not both found under {root}/lib or lib64 (vllm-tbccl links the static libraries)")
+        fail(f"libboltccl_c.a and libboltccl.a not both found under {root}/lib or lib64 (vllm-boltccl links the static libraries)")
 
     version = "unknown"
-    for f in glob.glob(os.path.join(root, "lib*", "cmake", "TBCCL", "TBCCLConfigVersion.cmake")):
+    for f in glob.glob(os.path.join(root, "lib*", "cmake", "BoltCCL", "BoltCCLConfigVersion.cmake")):
         m = re.search(r'set\(PACKAGE_VERSION "([^"]+)"\)', open(f).read())
         if m:
             version = m.group(1)
     cuda_lib = None
     for libdir in ("lib", "lib64"):
-        p = os.path.join(root, libdir, "libtbccl_cuda.a")
+        p = os.path.join(root, libdir, "libboltccl_cuda.a")
         if os.path.isfile(p):
             cuda_lib = p
     return root, inc, libs, version, cuda_lib, wire
 
 
 def exported_link_args(root, lib):
-    """What a static TBCCL needs from the system, as its pkg-config file exports it (``Libs.private``): a build with the native Verbs transport
-    adds libibverbs (Linux) or librdma (macOS), a TCP-only build adds neither. A shared libtbccl records its own dependencies, so nothing is
+    """What a static BoltCCL needs from the system, as its pkg-config file exports it (``Libs.private``): a build with the native Verbs transport
+    adds libibverbs (Linux) or librdma (macOS), a TCP-only build adds neither. A shared libboltccl records its own dependencies, so nothing is
     added for one. ``Requires.private`` is not followed. Returns (library names, library directories, other linker arguments)."""
     libraries, library_dirs, other = [], [], []
     if not lib.endswith(".a"):
         return libraries, library_dirs, other
-    for pc in sorted(glob.glob(os.path.join(root, "lib*", "pkgconfig", "tbccl.pc"))):
+    for pc in sorted(glob.glob(os.path.join(root, "lib*", "pkgconfig", "boltccl.pc"))):
         m = re.search(r"^Libs\.private:(.*)$", open(pc).read(), re.M)
         for arg in shlex.split(m.group(1)) if m else []:
             if "${" in arg:
@@ -122,68 +122,68 @@ def find_cudart():
     return (inc, libdir) if inc and libdir else None
 
 
-# Metadata-only commands (sdist, egg_info, dist_info) need the source list but no TBCCL: the sdist can be produced anywhere and built where a prefix exists.
+# Metadata-only commands (sdist, egg_info, dist_info) need the source list but no BoltCCL: the sdist can be produced anywhere and built where a prefix exists.
 METADATA_ONLY = any(c in sys.argv for c in ("sdist", "egg_info", "dist_info"))
 
 
 def configure():
-    root, inc, libs, tbccl_version, cuda_lib, wire_protocol = find_tbccl()
-    print("vllm-tbccl: using TBCCL %s from %s (%s)" % (tbccl_version, root, ", ".join(os.path.basename(l) for l in libs)))
+    root, inc, libs, boltccl_version, cuda_lib, wire_protocol = find_boltccl()
+    print("vllm-boltccl: using BoltCCL %s from %s (%s)" % (boltccl_version, root, ", ".join(os.path.basename(l) for l in libs)))
 
     include_dirs = [inc]
     library_dirs = []
     libraries = []
     objects = list(libs)  # C ABI layer first, then the core it wraps
-    macros = [("VLLM_TBCCL_LINKED_TBCCL_VERSION", f'"{tbccl_version}"'), ("VLLM_TBCCL_WIRE_PROTOCOL", str(wire_protocol))]
+    macros = [("VLLM_BOLTCCL_LINKED_BOLTCCL_VERSION", f'"{boltccl_version}"'), ("VLLM_BOLTCCL_WIRE_PROTOCOL", str(wire_protocol))]
     link_args = ["-pthread"]
 
     cudart = find_cudart() if cuda_lib else None
     if cuda_lib and cudart:
         cuda_inc, cuda_libdir = cudart
-        print(f"vllm-tbccl: CUDA enabled (tbccl_cuda + cudart from {cuda_libdir})")
+        print(f"vllm-boltccl: CUDA enabled (boltccl_cuda + cudart from {cuda_libdir})")
         include_dirs.append(cuda_inc)
         library_dirs.append(cuda_libdir)
         cudart_so = sorted(glob.glob(os.path.join(cuda_libdir, "libcudart.so.*")))[0]
-        objects = [libs[0], cuda_lib, *libs[1:]]  # tbccl_cuda depends on the core
+        objects = [libs[0], cuda_lib, *libs[1:]]  # boltccl_cuda depends on the core
         libraries += ["c10_cuda", "torch_cuda"]
         # The runtime path must not name the build directory: relative to the installed package when cudart comes from the pip nvidia/ tree next to it
         # (the layout every torch wheel uses), else the absolute system CUDA directory. The extension is linked by distutils with an argument list, no shell, so `$ORIGIN` is literal.
         site = os.path.dirname(os.path.dirname(__import__("torch").__file__))
         if os.path.commonpath([cuda_libdir, site]) == site:
-            rpath = "$ORIGIN/" + os.path.relpath(cuda_libdir, os.path.join(site, "vllm_tbccl"))
+            rpath = "$ORIGIN/" + os.path.relpath(cuda_libdir, os.path.join(site, "vllm_boltccl"))
         else:
             rpath = cuda_libdir
         link_args += [f"-Wl,-rpath,{rpath}", cudart_so]
-        macros.append(("VLLM_TBCCL_WITH_CUDA", "1"))
+        macros.append(("VLLM_BOLTCCL_WITH_CUDA", "1"))
     else:
-        print("vllm-tbccl: CUDA disabled (needs TBCCL's tbccl_cuda component and a CUDA-enabled torch)")
+        print("vllm-boltccl: CUDA disabled (needs BoltCCL's boltccl_cuda component and a CUDA-enabled torch)")
 
-    sanitize = os.environ.get("VLLM_TBCCL_SANITIZE")  # e.g. "address,undefined" or "thread"
+    sanitize = os.environ.get("VLLM_BOLTCCL_SANITIZE")  # e.g. "address,undefined" or "thread"
     compile_args = ["-O1", "-g", "-fno-omit-frame-pointer", f"-fsanitize={sanitize}"] if sanitize else ["-O2"]
-    # Keep the build machine's directory layout out of the binary (assert/__FILE__ strings): sources, the torch headers and the TBCCL prefix get neutral prefixes.
+    # Keep the build machine's directory layout out of the binary (assert/__FILE__ strings): sources, the torch headers and the BoltCCL prefix get neutral prefixes.
     _torch_dir = os.path.dirname(os.path.abspath(__import__("torch").__file__))
-    compile_args += [f"-ffile-prefix-map={HERE}=vllm-tbccl", f"-ffile-prefix-map={_torch_dir}=torch", f"-ffile-prefix-map={root}=tbccl-prefix",
+    compile_args += [f"-ffile-prefix-map={HERE}=vllm-boltccl", f"-ffile-prefix-map={_torch_dir}=torch", f"-ffile-prefix-map={root}=boltccl-prefix",
                      f"-ffile-prefix-map={__import__('sysconfig').get_paths()['include']}=python"]
     if sanitize:
         link_args.append(f"-fsanitize={sanitize}")
-        print(f"vllm-tbccl: sanitizer build ({sanitize})")
+        print(f"vllm-boltccl: sanitizer build ({sanitize})")
 
     if sys.platform == "darwin":
         link_args.append("-Wl,-S")  # no debug map: ld would record the absolute path of every object file in the build directory
 
-    # After the static TBCCL libraries on the link line, which is where distutils puts `libraries`.
+    # After the static BoltCCL libraries on the link line, which is where distutils puts `libraries`.
     extra_libraries, extra_library_dirs, extra_args = exported_link_args(root, libs[0])
     native_core = any(re.match(r"(ibverbs|rdma)$", l) for l in extra_libraries) or any(re.search(r"ibverbs|librdma", a) for a in extra_args)
     if native_core:
         # vllm-boltccl keeps TCP in this release: its wheels are built against a BoltCCL without the native Verbs transport, so no RDMA code is linked and
-        # TBCCL_TRANSPORT=native fails closed. A prefix with the native transport would silently add it (and a hard libibverbs dependency).
-        if os.environ.get("VLLM_TBCCL_ALLOW_NATIVE_CORE") != "1":
+        # BOLTCCL_TRANSPORT=native fails closed. A prefix with the native transport would silently add it (and a hard libibverbs dependency).
+        if os.environ.get("VLLM_BOLTCCL_ALLOW_NATIVE_CORE") != "1":
             fail(f"the BoltCCL prefix {root} was built with the native Verbs transport (Libs.private: {' '.join(extra_libraries + extra_args)}). "
-                 "vllm-boltccl keeps TCP for vLLM in this release: build against the TCP-only release archive (tbccl-<version>-<platform>.tar.gz, not the -native one), "
-                 "or set VLLM_TBCCL_ALLOW_NATIVE_CORE=1 to build an unqualified native-capable extension on purpose "
-                 "(then set TBCCL_TRANSPORT=tcp in every vLLM process to keep TCP).")
-        print("vllm-tbccl: WARNING: building against a native-capable core (VLLM_TBCCL_ALLOW_NATIVE_CORE=1); this is not a qualified configuration")
-        macros.append(("VLLM_TBCCL_CORE_NATIVE", "1"))
+                 "vllm-boltccl keeps TCP for vLLM in this release: build against the TCP-only release archive (boltccl-<version>-<platform>.tar.gz, not the -native one), "
+                 "or set VLLM_BOLTCCL_ALLOW_NATIVE_CORE=1 to build an unqualified native-capable extension on purpose "
+                 "(then set BOLTCCL_TRANSPORT=tcp in every vLLM process to keep TCP).")
+        print("vllm-boltccl: WARNING: building against a native-capable core (VLLM_BOLTCCL_ALLOW_NATIVE_CORE=1); this is not a qualified configuration")
+        macros.append(("VLLM_BOLTCCL_CORE_NATIVE", "1"))
     libraries += extra_libraries
     library_dirs += extra_library_dirs
     link_args += extra_args
@@ -193,6 +193,6 @@ def configure():
 
 
 sources = sorted(glob.glob(os.path.join("csrc", "*.cpp")))
-ext = CppExtension(name="vllm_tbccl._C", sources=sources, **({} if METADATA_ONLY else configure()))
+ext = CppExtension(name="vllm_boltccl._C", sources=sources, **({} if METADATA_ONLY else configure()))
 
 setup(ext_modules=[ext], cmdclass={"build_ext": BuildExtension})

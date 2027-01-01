@@ -22,8 +22,8 @@ def run_pair():
         init = f"tcp://127.0.0.1:{_free_port()}"
         procs = []
         for rank, plat in enumerate(platforms):
-            env = dict(os.environ, VLLM_TBCCL_ENABLE="1", VLLM_TBCCL_PLATFORM=plat, VLLM_TBCCL_TRACE="1",
-                       TBCCL_LOCAL_ENDPOINT="127.0.0.1:0", RANK=str(rank))
+            env = dict(os.environ, VLLM_BOLTCCL_ENABLE="1", VLLM_BOLTCCL_PLATFORM=plat, VLLM_BOLTCCL_TRACE="1",
+                       BOLTCCL_LOCAL_ENDPOINT="127.0.0.1:0", RANK=str(rank))
             if plat == "cpu":
                 env["CUDA_VISIBLE_DEVICES"] = ""
             procs.append(subprocess.Popen([sys.executable, os.path.join(ROOT, script), "--init", init, *args], env=env,

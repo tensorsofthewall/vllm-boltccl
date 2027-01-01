@@ -1,7 +1,7 @@
-"""Registration of vllm-tbccl's own "tbccl" c10d backend (native module ``vllm_tbccl._C``).
+"""Registration of vllm-boltccl's own "boltccl" c10d backend (native module ``vllm_boltccl._C``).
 
-``VLLM_TBCCL_PROCESS_GROUP=native`` (default) uses it. ``VLLM_TBCCL_PROCESS_GROUP=torch-tbccl`` is an optional compatibility mode that uses the separately
-installed torch-tbccl package's backend instead; vllm-tbccl never requires that package.
+``VLLM_BOLTCCL_PROCESS_GROUP=native`` (default) uses it. ``VLLM_BOLTCCL_PROCESS_GROUP=torch-boltccl`` is an optional compatibility mode that uses the separately
+installed torch-boltccl package's backend instead; vllm-boltccl never requires that package.
 """
 import os
 import re
@@ -9,16 +9,16 @@ import re
 import torch
 import torch.distributed as dist
 
-BACKEND_NAME = "tbccl"
+BACKEND_NAME = "boltccl"
 SUPPORTED_C_ABI = (1,)
 TESTED_WIRE_PROTOCOL = (4,)
-MODES = ("native", "torch-tbccl")
+MODES = ("native", "torch-boltccl")
 
 
 def mode() -> str:
-    value = os.environ.get("VLLM_TBCCL_PROCESS_GROUP", "native").lower()
+    value = os.environ.get("VLLM_BOLTCCL_PROCESS_GROUP", "native").lower()
     if value not in MODES:
-        raise ValueError(f"VLLM_TBCCL_PROCESS_GROUP must be one of {MODES}, got {value!r}")
+        raise ValueError(f"VLLM_BOLTCCL_PROCESS_GROUP must be one of {MODES}, got {value!r}")
     return value
 
 
@@ -31,34 +31,34 @@ def _load_native():
     from . import _C
 
     built, running = _series(_C.built_with_torch()), _series(torch.__version__)
-    if built != running and os.environ.get("VLLM_TBCCL_ALLOW_TORCH_MISMATCH") != "1":
+    if built != running and os.environ.get("VLLM_BOLTCCL_ALLOW_TORCH_MISMATCH") != "1":
         raise ImportError(
-            f"vllm-tbccl's native module was compiled against torch {_C.built_with_torch()} but torch {torch.__version__} is installed; the extension links "
-            f"torch's C++ ABI, which is only stable within one minor series ({built} != {running}). Install the vllm-tbccl build for this torch "
-            "(VLLM_TBCCL_ALLOW_TORCH_MISMATCH=1 skips this check at your own risk).")
+            f"vllm-boltccl's native module was compiled against torch {_C.built_with_torch()} but torch {torch.__version__} is installed; the extension links "
+            f"torch's C++ ABI, which is only stable within one minor series ({built} != {running}). Install the vllm-boltccl build for this torch "
+            "(VLLM_BOLTCCL_ALLOW_TORCH_MISMATCH=1 skips this check at your own risk).")
     if _C.built_c_abi_version() not in SUPPORTED_C_ABI or _C.c_abi_version() != _C.built_c_abi_version():
         raise ImportError(
-            f"vllm-tbccl supports libtbccl C ABI {list(SUPPORTED_C_ABI)}; this build was compiled against {_C.built_c_abi_version()} and links {_C.c_abi_version()}")
+            f"vllm-boltccl supports libboltccl C ABI {list(SUPPORTED_C_ABI)}; this build was compiled against {_C.built_c_abi_version()} and links {_C.c_abi_version()}")
     if _C.wire_protocol_version() not in TESTED_WIRE_PROTOCOL:
         import warnings
 
-        warnings.warn(f"vllm-tbccl was built against libtbccl wire protocol {_C.wire_protocol_version()}; only {list(TESTED_WIRE_PROTOCOL)} is tested", stacklevel=2)
+        warnings.warn(f"vllm-boltccl was built against libboltccl wire protocol {_C.wire_protocol_version()}; only {list(TESTED_WIRE_PROTOCOL)} is tested", stacklevel=2)
     return _C
 
 
 def register_backend() -> None:
-    """Make ``backend="tbccl"`` available to torch.distributed. Idempotent; an already-registered "tbccl" (any provider) is left alone."""
+    """Make ``backend="boltccl"`` available to torch.distributed. Idempotent; an already-registered "boltccl" (any provider) is left alone."""
     if BACKEND_NAME in dist.Backend.backend_list:
         return
     if mode() == "native":
         from . import lifecycle
 
         lifecycle.install()
-    if mode() == "torch-tbccl":
+    if mode() == "torch-boltccl":
         try:
-            import torch_tbccl  # noqa: F401  (optional compatibility mode; registers "tbccl" itself)
+            import torch_boltccl  # noqa: F401  (optional compatibility mode; registers "boltccl" itself)
         except ImportError as e:
-            raise ImportError("VLLM_TBCCL_PROCESS_GROUP=torch-tbccl needs the torch-tbccl package, which is not installed") from e
+            raise ImportError("VLLM_BOLTCCL_PROCESS_GROUP=torch-boltccl needs the torch-boltccl package, which is not installed") from e
         return
     native = _load_native()
     from . import lifecycle
@@ -72,7 +72,7 @@ def register_backend() -> None:
 
 
 def op_stats() -> dict:
-    """{operation: {"count", "bytes"}} submitted to libtbccl by this process's native backend (empty in the torch-tbccl compatibility mode)."""
+    """{operation: {"count", "bytes"}} submitted to libboltccl by this process's native backend (empty in the torch-boltccl compatibility mode)."""
     return dict(_load_native().op_stats()) if mode() == "native" else {}
 
 
@@ -82,18 +82,18 @@ def reset_op_stats() -> None:
 
 
 def info() -> dict:
-    """Versions of every layer of this installation (``python -m vllm_tbccl.info``)."""
+    """Versions of every layer of this installation (``python -m vllm_boltccl.info``)."""
     import platform
 
     from . import __version__
 
     native = _load_native()
     return {
-        "vllm_tbccl": __version__,
+        "vllm_boltccl": __version__,
         "location": os.path.dirname(os.path.abspath(__file__)),
         "torch_running": torch.__version__,
         "torch_built_with": native.built_with_torch(),
-        "libtbccl": native.runtime_version(),
+        "libboltccl": native.runtime_version(),
         "core": "native" if native.core_has_native() else "tcp",
         "c_abi": native.c_abi_version(),
         "wire_protocol": native.wire_protocol_version(),

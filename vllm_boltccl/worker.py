@@ -1,9 +1,9 @@
 """Shared logic of the thin worker subclasses (``worker_cuda.py`` / ``worker_cpu.py``) for heterogeneous (CUDA + CPU) pipeline stages, installed through vLLM's public ``parallel_config.worker_cls`` extension point by the
-TBCCL platforms (see ``platform.py``). They replace the two compatibility patches that vLLM 0.30.0 needed (the vLLM pipeline-parallel integration work) without modifying vLLM:
+BoltCCL platforms (see ``platform.py``). They replace the two compatibility patches that vLLM 0.30.0 needed (the vLLM pipeline-parallel integration work) without modifying vLLM:
 
 * KV-cache layout agreement. ``resolve_kv_cache_layout`` (engine core) asserts that every worker reports the *same* list of supported layouts. A CUDA FLASH_ATTN worker
-  declares no restriction (the default preference list) while the CPU attention backend supports only ``LBHNC``, so a CUDA + CPU pair disagrees. A TBCCL worker whose
-  pipeline peer is a different device kind reports its own list restricted to what that peer kind supports (``VLLM_TBCCL_KV_LAYOUTS=A,B`` overrides explicitly).
+  declares no restriction (the default preference list) while the CPU attention backend supports only ``LBHNC``, so a CUDA + CPU pair disagrees. A BoltCCL worker whose
+  pipeline peer is a different device kind reports its own list restricted to what that peer kind supports (``VLLM_BOLTCCL_KV_LAYOUTS=A,B`` overrides explicitly).
 * PP receive buffer on CPU. ``GPUModelRunner.sync_and_gather_intermediate_tensors`` asserts the persistent ``intermediate_tensors`` buffer, normally created by the
   warm-up dummy run, which a CPU worker in eager mode never runs; the CPU subclass creates it where the runner would have (after the model is loaded).
 
@@ -27,7 +27,7 @@ def restrict_layouts(own: list[str], peer_kind: str | None, own_kind: str, overr
         wanted = [x.strip() for x in override.split(",") if x.strip()]
         out = [x for x in wanted if x in own]
         if not out:
-            raise ValueError(f"VLLM_TBCCL_KV_LAYOUTS={override!r} is not supported by this worker (supports {own})")
+            raise ValueError(f"VLLM_BOLTCCL_KV_LAYOUTS={override!r} is not supported by this worker (supports {own})")
         return out
     if peer_kind is None or peer_kind == own_kind or peer_kind not in KIND_LAYOUTS:
         return own
@@ -38,19 +38,19 @@ def restrict_layouts(own: list[str], peer_kind: str | None, own_kind: str, overr
 
 
 class _HeteroLayouts:
-    _tbccl_kind = "cuda"
+    _boltccl_kind = "cuda"
 
     def get_supported_kv_cache_layouts(self) -> list[str]:
         own = super().get_supported_kv_cache_layouts()  # type: ignore[misc]
-        override = os.environ.get("VLLM_TBCCL_KV_LAYOUTS")
+        override = os.environ.get("VLLM_BOLTCCL_KV_LAYOUTS")
         peer = None
         pp = get_pp_group()
         if pp.world_size == 2:
             peer = getattr(pp.device_communicator, "peer_device_type", None)
-        return restrict_layouts(own, peer, self._tbccl_kind, override)
+        return restrict_layouts(own, peer, self._boltccl_kind, override)
 
     def shutdown(self) -> None:
-        # Destroy the TBCCL groups first (idempotent), then the base worker's own, possibly slow, shutdown: see lifecycle.py.
+        # Destroy the BoltCCL groups first (idempotent), then the base worker's own, possibly slow, shutdown: see lifecycle.py.
         from . import lifecycle
 
         if lifecycle.hooks_enabled():
@@ -69,7 +69,7 @@ class _HeteroLayouts:
 def install_row_order_hook(runner) -> None:
     """Apply the received row permutation where the runner gathers the received intermediate tensors: that is after the runner has updated its
     persistent input batch (the order the rows must end up in), which the communicator cannot know when it receives."""
-    if getattr(runner, "_tbccl_rows_hooked", False):
+    if getattr(runner, "_boltccl_rows_hooked", False):
         return
     orig = runner.sync_and_gather_intermediate_tensors
 
@@ -83,16 +83,16 @@ def install_row_order_hook(runner) -> None:
         return orig(num_tokens, intermediate_tensors, sync_self)
 
     runner.sync_and_gather_intermediate_tensors = sync_and_gather
-    runner._tbccl_rows_hooked = True
+    runner._boltccl_rows_hooked = True
 
 
 def install_group_row_order_hooks(pp) -> None:
     """The CUDA platform sends and receives tensor dicts through vLLM's generic GroupCoordinator path (a CPU worker goes through the device
     communicator instead, which carries the row order itself). For a Metal peer, add this stage's row order to the dict it sends (vLLM carries
     non-tensor entries in the metadata list, so the peer's wire format is unchanged) and take the peer's order off the dict it receives."""
-    if getattr(pp, "_tbccl_rows_hooked", False) or pp.world_size != 2:
+    if getattr(pp, "_boltccl_rows_hooked", False) or pp.world_size != 2:
         return
-    pp._tbccl_rows_hooked = True
+    pp._boltccl_rows_hooked = True
     if getattr(pp, "use_cpu_custom_send_recv", False):
         return
     if getattr(pp.device_communicator, "peer_device_type", None) != "metal":
@@ -111,8 +111,8 @@ def install_group_row_order_hooks(pp) -> None:
         order = tensor_dict.pop(roworder.ROW_ORDER_KEY, None)
         if order is None:
             raise roworder.RowOrderError(
-                "vllm-tbccl: the Metal pipeline peer did not send its row order (a vllm-tbccl without the row-order protocol); "
-                "both stages must run the same vllm-tbccl version")
+                "vllm-boltccl: the Metal pipeline peer did not send its row order (a vllm-boltccl without the row-order protocol); "
+                "both stages must run the same vllm-boltccl version")
         roworder.STATE.peer_order = roworder.normalize(order, "received row order")
         return tensor_dict, handles, postprocess
 
