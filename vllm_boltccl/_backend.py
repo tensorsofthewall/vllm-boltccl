@@ -10,7 +10,7 @@ import torch
 import torch.distributed as dist
 
 BACKEND_NAME = "boltccl"
-SUPPORTED_C_ABI = (1,)
+SUPPORTED_C_ABI = (2,)
 TESTED_WIRE_PROTOCOL = (4,)
 MODES = ("native", "torch-boltccl")
 

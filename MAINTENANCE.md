@@ -4,7 +4,7 @@ The shared maintenance policy of the BoltCCL ecosystem (branches, tag immutabili
 
 ## Supported release
 
-vllm-boltccl 0.4.0: vLLM 0.31.0, CPython 3.12 and 3.13 (the CUDA and Metal pairing needs 3.12 on the Mac), BoltCCL 0.9.0 bundled (minimum 0.9.0; C ABI 1, wire protocol 4), Linux x86-64 (CUDA 13) and macOS arm64. The current ecosystem status (all four projects and their pins) is in the [ecosystem page](https://boltccl.tensorsofthewall.com/en/latest/project/ecosystem.html), built from [`release/ecosystem.json`](https://github.com/tensorsofthewall/boltccl/blob/main/release/ecosystem.json). Documentation built from a release tag describes that release only and is not updated when other projects release.
+vllm-boltccl 0.4.0: vLLM 0.31.0, CPython 3.12 and 3.13 (the CUDA and Metal pairing needs 3.12 on the Mac), BoltCCL 0.9.0 bundled (minimum 0.9.0; C ABI 2, wire protocol 4), Linux x86-64 (CUDA 13) and macOS arm64. The current ecosystem status (all four projects and their pins) is in the [ecosystem page](https://boltccl.tensorsofthewall.com/en/latest/project/ecosystem.html), built from [`release/ecosystem.json`](https://github.com/tensorsofthewall/boltccl/blob/main/release/ecosystem.json). Documentation built from a release tag describes that release only and is not updated when other projects release.
 
 ## Pins
 

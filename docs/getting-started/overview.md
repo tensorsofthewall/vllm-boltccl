@@ -9,7 +9,7 @@ vLLM (device groups, PP)
   |
 vllm-boltccl     platform plugin + bundled "boltccl" c10d backend (this package)
   |
-libboltccl       transport, collectives, CUDA staging (statically linked, C ABI v1)
+libboltccl       transport, collectives, CUDA staging (statically linked, C ABI v2)
   |
 TCP / Thunderbolt 4
 ```

@@ -62,7 +62,7 @@ class ReleaseState(unittest.TestCase):
         self.stable = {
             "project": "torch-boltccl",
             "package": {"development_version": "0.2.0", "release_candidate": False, "target_release": "0.2.0", "released": True},
-            "requires_boltccl": {"minimum_package": "0.6.0", "c_abi": [1], "wire_protocol": [4]},
+            "requires_boltccl": {"minimum_package": "0.6.0", "c_abi": [2], "wire_protocol": [4]},
             "release_assets": ["torch_boltccl-{version}-x.whl"],
         }
 
@@ -98,20 +98,20 @@ class ReleaseState(unittest.TestCase):
 
     def test_wrong_abi_and_wire(self):
         m = copy.deepcopy(self.stable)
-        m["requires_boltccl"]["c_abi"] = [2]
+        m["requires_boltccl"]["c_abi"] = [3]
         self.assertEqual(self.run_state(m), mc.INTEGRITY)
         m = copy.deepcopy(self.stable)
         m["requires_boltccl"]["wire_protocol"] = [5]
         self.assertEqual(self.run_state(m), mc.INTEGRITY)
         core = {"project": "boltccl", "package": {"development_version": "0.6.0", "public_version": "0.6.0", "release_candidate": False, "target_release": "0.6.0", "released": True},
-                "c_abi": {"version": 1}, "wire_protocol": {"version": 5}, "release_assets": ["a-{version}"]}
+                "c_abi": {"version": 2}, "wire_protocol": {"version": 5}, "release_assets": ["a-{version}"]}
         self.assertEqual(self.run_state(core), mc.INTEGRITY)
         core["wire_protocol"]["version"] = 4
         self.assertEqual(self.run_state(core), mc.OK)
 
     def test_core_line(self):
         with tempfile.TemporaryDirectory() as d:
-            core = {"project": "boltccl", "package": {"development_version": "0.6.0", "public_version": "0.6.0"}, "c_abi": {"version": 1}, "wire_protocol": {"version": 4}}
+            core = {"project": "boltccl", "package": {"development_version": "0.6.0", "public_version": "0.6.0"}, "c_abi": {"version": 2}, "wire_protocol": {"version": 4}}
             (Path(d) / "compatibility.json").write_text(json.dumps(core))
             rep = mc.Report("t")
             self.rs.check_core(self.stable, d, rep)
@@ -283,7 +283,7 @@ class Ecosystem(unittest.TestCase):
         self.assertEqual(self.offline(e), mc.INTEGRITY)
 
     def test_wrong_abi_and_wire(self):
-        for key, bad in (("c_abi", 2), ("wire_protocol", 5)):
+        for key, bad in (("c_abi", 3), ("wire_protocol", 5)):
             e = copy.deepcopy(self.eco)
             e[key] = bad
             self.assertEqual(self.offline(e), mc.INTEGRITY, key)

@@ -6,7 +6,7 @@
 | Python | 3.12 and 3.13 (`requires-python = ">=3.12,<3.14"`; wheels `cp312` and `cp313`). The CUDA and Metal pairing runs on Python 3.12 on the Mac (vllm-metal 0.31.0 and vLLM's macOS wheel); use the same minor on both hosts |
 | vLLM | **0.31.0** for both pairings; `SUPPORTED_VLLM = ("0.31.0",)`. 0.30.0 was the validated version of 0.2.0rc1 and is historical |
 | PyTorch | 2.13.x (the bundled native module is tied to one torch minor series) |
-| BoltCCL | C ABI 1, wire protocol 4 (bundled; statically linked) |
+| BoltCCL | C ABI 2, wire protocol 4 (bundled; statically linked) |
 | vllm-metal | needed for the Metal pairing only: the fork `tensorsofthewall/vllm-metal` at tag `v0.31.0-tbccl1` (commit `fa4f934586bc27ac974a54183237594d1dc28fc5`), which is vllm-metal **0.31.0** (upstream commit `e7a0c90bec180e5dd4275c473fd7a36e709a930e`) plus the generic transport seam; a reference copy of that change ships as `vllm_boltccl/patches/vllm-metal-0001-pluggable-pp-transport.patch` (SHA-256 `af950dfc4da283efcbbd7e55dcf28d1ffe6d7d608ded034a6888ea56844b3756`; [patch workflow](../guides/patches.md)); MLX 0.32.1 |
 
 ## Validated pairings

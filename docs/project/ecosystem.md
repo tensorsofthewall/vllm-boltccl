@@ -14,7 +14,7 @@ BoltCCL is a family of four projects that let machines with different operating 
 
 | Project | What it is | Use it when | Documentation | Source |
 |---|---|---|---|---|
-| boltccl | the runtime (libboltccl): C++17 library, stable C ABI v1, TCP transport, point-to-point and collectives, CUDA and Metal-shared memory providers | you program against BoltCCL from C or C++ | [docs](https://boltccl.tensorsofthewall.com/en/latest/) | [GitHub](https://github.com/tensorsofthewall/boltccl) |
+| boltccl | the runtime (libboltccl): C++17 library, stable C ABI v2, TCP transport, point-to-point and collectives, CUDA and Metal-shared memory providers | you program against BoltCCL from C or C++ | [docs](https://boltccl.tensorsofthewall.com/en/latest/) | [GitHub](https://github.com/tensorsofthewall/boltccl) |
 | torch-boltccl | a PyTorch `torch.distributed` backend named `"boltccl"` | you run PyTorch collectives, point-to-point or DDP across machines | [docs](https://boltccl.tensorsofthewall.com/projects/torch/en/latest/) | [GitHub](https://github.com/tensorsofthewall/torch-boltccl) |
 | vllm-boltccl (this project) | a vLLM platform plugin with its own bundled backend | you serve a vLLM model as a pipeline across a CUDA node and a Mac (or CPU node) | [docs](https://boltccl.tensorsofthewall.com/projects/vllm/en/latest/) | [GitHub](https://github.com/tensorsofthewall/vllm-boltccl) |
 | exo-boltccl | an exo pipeline data plane for MLX activations | you run exo pipeline-parallel generation across a Mac and a Linux CUDA host | [docs](https://boltccl.tensorsofthewall.com/projects/exo/en/latest/) | [GitHub](https://github.com/tensorsofthewall/exo-boltccl) |
@@ -32,7 +32,7 @@ CUDA buffers are staged through pinned host memory; Metal shared (unified) memor
 
 ## Current versions
 
-The current stable versions, tags and framework pins of all four projects are on the [canonical ecosystem page](https://boltccl.tensorsofthewall.com/en/latest/project/ecosystem.html), maintained in the BoltCCL documentation. They are not repeated here, because documentation built from a release tag is frozen and would go stale when another project releases. This project's own release-specific compatibility is in its [compatibility reference](../reference/compatibility.md). All four share **C ABI 1** and **wire protocol 4**; ranks that speak different wire protocols cannot communicate.
+The current stable versions, tags and framework pins of all four projects are on the [canonical ecosystem page](https://boltccl.tensorsofthewall.com/en/latest/project/ecosystem.html), maintained in the BoltCCL documentation. They are not repeated here, because documentation built from a release tag is frozen and would go stale when another project releases. This project's own release-specific compatibility is in its [compatibility reference](../reference/compatibility.md). All four share **C ABI 2** and **wire protocol 4**; ranks that speak different wire protocols cannot communicate.
 
 ## Hosted documentation
 

@@ -61,15 +61,15 @@ def check_manifest(manifest, rep, tag=None, require_released=False):
     abi = manifest.get("c_abi", {}).get("version") if manifest.get("project") == "boltccl" else None
     if manifest.get("project") == "boltccl":
         wire = manifest.get("wire_protocol", {}).get("version")
-        if abi != 1 or wire != 4:
-            rep.add(mc.INTEGRITY, f"BoltCCL C ABI {abi!r} / wire protocol {wire!r}, expected 1 / 4")
+        if abi != 2 or wire != 4:
+            rep.add(mc.INTEGRITY, f"BoltCCL C ABI {abi!r} / wire protocol {wire!r}, expected 2 / 4")
     else:
         req = manifest.get("requires_boltccl") or manifest.get("requires", {}).get("boltccl")
         if not req:
             rep.add(mc.INTEGRITY, "the manifest does not record the BoltCCL line it requires")
         else:
-            if req.get("c_abi") != [1]:
-                rep.add(mc.INTEGRITY, f"requires C ABI {req.get('c_abi')!r}, expected [1]")
+            if req.get("c_abi") != [2]:
+                rep.add(mc.INTEGRITY, f"requires C ABI {req.get('c_abi')!r}, expected [2]")
             if "wire_protocol" in req and req["wire_protocol"] != [4]:
                 rep.add(mc.INTEGRITY, f"requires wire protocol {req['wire_protocol']!r}, expected [4]")
             minimum = req.get("minimum_package")
