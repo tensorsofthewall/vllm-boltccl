@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build a publishable vllm-boltccl wheel against an installed BoltCCL prefix.
 #   BOLTCCL_ROOT=<prefix> tools/build_release_wheel.sh <out-dir>
-# Linux: run inside a manylinux_2_28 environment with the CUDA 13 toolkit headers and PyTorch 2.13 installed; the wheel is built, then repaired with auditwheel
+# Linux: run inside a manylinux_2_28 environment with the CUDA 13 toolkit headers and PyTorch 2.14 installed (the primary series; a build for another series gets a +torchX.Y local version); the wheel is built, then repaired with auditwheel
 # (PyTorch's own libraries and the CUDA runtime that PyTorch brings are excluded, never bundled), and the result must be a genuine manylinux wheel.
 # macOS: build on arm64 with MACOSX_DEPLOYMENT_TARGET set (the wheel tag follows it); nothing is vendored, and the inspector fails on any dependency that is not a system library or PyTorch's own.
 # Either way the wheel is then inspected (tag, licence, version, no private paths, no development files).

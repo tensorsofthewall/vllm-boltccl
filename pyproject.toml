@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "vllm-boltccl"
 version = "0.4.0"
 description = "Out-of-tree vLLM integration: vLLM device-group communication over BoltCCL through a bundled, private c10d backend; formerly vllm-tbccl"
-dynamic = ["readme"]  # the long description is the README with absolute links, produced by setup.py (_packaging_readme.py)
+dynamic = ["readme", "dependencies"]  # readme: the README with absolute links; dependencies: the torch series of the build (both produced by setup.py)
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [{ name = "Sandesh Bharadwaj" }]
@@ -26,11 +26,14 @@ classifiers = [
     "Programming Language :: Python :: Implementation :: CPython",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
-# The bundled native module is tied to one torch minor series (checked at import). The adapter is validated with exactly one vLLM (platform.SUPPORTED_VLLM, recorded in
-# compatibility.json; another version only warns at run time), so the dependency names it: a bare "vllm" would install the newest vLLM on PyPI, which is not validated.
-# vLLM 0.31.0 pins torch 2.13.0, which satisfies the torch range. vLLM publishes no macOS wheel on PyPI, so the pin applies to Linux only; on a Mac vLLM comes from its own
-# macOS wheel (or the vllm-metal installer), see the installation guide.
-dependencies = ["torch>=2.13,<2.14", "vllm==0.31.0; sys_platform == 'linux'"]
+# dependencies are filled in by setup.py (dynamic): the compiled extension is bound to ONE torch minor series, so the torch requirement is the series of the torch the
+# wheel is built against (torch>=2.14,<2.15 for the PyPI wheel, see compatibility.json binary.primary_torch_series; a source build against another installed torch
+# declares that torch's series instead of asking pip to replace it). The vLLM engine is NOT a dependency: the plugin works with the vLLM already installed
+# (interfaces checked at run time, docs/reference/framework-compatibility.md) and an existing environment is never changed. For a fresh environment the
+# `engine` extra installs a vLLM from the audited range, which also pins the matching torch (vLLM 0.36.0 pins torch 2.14.0). vLLM publishes no macOS wheel, so the
+# extra is Linux-only; on a Mac vLLM comes from its own macOS wheel or the vllm-metal installer (see the installation guide).
+[project.optional-dependencies]
+engine = ["vllm>=0.31,<0.37; sys_platform == 'linux'"]
 
 [project.urls]
 Homepage = "https://boltccl.tensorsofthewall.com/projects/vllm/en/latest/"

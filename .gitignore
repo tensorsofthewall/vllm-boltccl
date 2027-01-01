@@ -23,3 +23,4 @@ build/
 
 # Two-host script settings (addresses, ssh host); local only
 scripts/hosts.env
+vllm_boltccl/_build_info.py

@@ -92,13 +92,14 @@ def problems(root=ROOT):
             out.append(f"the README links to {t}, which does not exist")
 
     # release assets and versions
-    templates = compat.get("release_assets", [])
+    templates = compat.get("release_assets", []) + compat.get("other_torch_series_assets", [])  # wheels for another torch series are GitHub-release assets too
     allowed = [re.compile("^" + re.escape(t).replace(r"\{version\}", re.escape(version)) + "$") for t in templates]
     own = re.escape(f"github.com/tensorsofthewall/{project}/releases/download/v")
     for v in sorted(set(re.findall(rf"{own}(\d+\.\d+\.\d+(?:rc\d+)?)", text))):
         if v != version:
             out.append(f"a release URL names v{v}, but the package version is {version}")
     for v, asset in re.findall(rf"{own}(\d+\.\d+\.\d+(?:rc\d+)?)/([^\s)\"'`]+)", text):
+        asset = asset.replace("%2B", "+")  # a local version segment in a URL
         if v == version and not any(a.match(asset) for a in allowed):
             out.append(f"the release asset {asset} is not one of the release_assets of compatibility.json")
     for v, tail in re.findall(r"\b(?:boltccl|torch_boltccl|vllm_boltccl|exo_boltccl)-(\d+\.\d+\.\d+(?:rc\d+)?)-([\w.-]+\.(?:whl|tar\.gz))", text):

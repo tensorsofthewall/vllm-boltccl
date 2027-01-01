@@ -25,11 +25,31 @@ def _read(*p):
     return open(os.path.join(ROOT, *p), encoding="utf-8").read()
 
 
-def test_vllm_dependency_names_the_validated_version_on_linux_only():
-    deps = PROJECT["dependencies"]
-    assert deps == ["torch>=2.13,<2.14", "vllm==0.31.0; sys_platform == 'linux'"], deps
-    assert MANIFEST["frameworks"]["vllm"]["supported"] == ["0.31.0"]
+def test_dependencies_are_dynamic_and_the_vllm_engine_is_an_extra_not_a_dependency():
+    """The torch series is derived by setup.py from the torch being built against (one series per binary); vLLM is never a hard dependency."""
+    assert "dependencies" in PROJECT["dynamic"] and "dependencies" not in PROJECT
+    assert PROJECT["optional-dependencies"]["engine"] == ["vllm>=0.31,<0.37; sys_platform == 'linux'"]
+    assert PROJECT["optional-dependencies"]["engine"] == [MANIFEST["frameworks"]["vllm"]["engine_extra"]]
+    assert MANIFEST["frameworks"]["vllm"]["validated"] == ["0.31.0"] and MANIFEST["frameworks"]["vllm"]["source_audited"] == ["0.36.0"]
+    assert MANIFEST["requires"]["torch"] == ">=2.14,<2.15" and MANIFEST["binary"]["primary_torch_series"] == "2.14"
     assert "readme" in PROJECT["dynamic"] and "readme" not in PROJECT
+    setup_py = _read("setup.py")
+    assert "install_requires=[TORCH_REQUIREMENT]" in setup_py and "+torch{series}" in setup_py
+
+
+def test_a_build_for_another_torch_series_gets_a_local_version_and_its_own_requirement(monkeypatch):
+    """setup.py's policy function, with a stand-in torch: primary series -> plain version; any other -> +torchX.Y and a requirement for exactly that series."""
+    import types
+
+    src = _read("setup.py")
+    start = src.index("def torch_series")
+    end = src.index("def fail(msg)")
+    ns = {"re": re, "json": json, "os": os, "HERE": ROOT, "fail": lambda m: (_ for _ in ()).throw(SystemExit(m))}
+    exec(src[start:end], ns)
+    for version, expect in [("2.14.0+cu130", ("2.14", "torch>=2.14,<2.15", "")), ("2.13.0", ("2.13", "torch>=2.13,<2.14", "+torch2.13")),
+                            ("2.16.0", ("2.16", "torch>=2.16,<2.17", "+torch2.16"))]:
+        ns["torch"] = types.SimpleNamespace(__version__=version)
+        assert ns["binary_policy"]() == expect, version
 
 
 def test_classifiers_and_urls():
@@ -82,6 +102,14 @@ def test_staging_accepts_exactly_the_manifest_wheels_and_never_stages_the_sdist(
     staged = _stage(tmp_path, _release_names())
     assert len(staged) == 4 and all(w.endswith(".whl") for w in staged)
     assert sorted(os.listdir(tmp_path / "dist")) == sorted(staged)  # the sdist in the assets was not copied
+
+
+def test_wheels_for_another_torch_series_are_release_assets_but_never_staged_for_pypi(tmp_path):
+    other = [a.format(version="0.4.0") for a in MANIFEST["other_torch_series_assets"]]
+    assert all("+torch2.13-" in a for a in other)
+    staged = _stage(tmp_path, _release_names() + other)
+    assert staged == sorted(staged) and not any("+" in w for w in staged) and len(staged) == 4
+    assert not any("+" in n for n in os.listdir(tmp_path / "dist"))
 
 
 @pytest.mark.parametrize("case", ["no-sums", "tampered", "linux_tag", "missing-wheel", "extra-wheel", "wrong-tag", "not-a-tag"])

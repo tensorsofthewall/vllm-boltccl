@@ -116,10 +116,32 @@ def main():
         text = z.read(meta).decode()
     report["requires_dist"] = re.findall(r"^Requires-Dist: (.+)$", text, re.M)
     report["requires_python"] = (re.search(r"^Requires-Python: (.+)$", text, re.M) or [None, None])[1]
-    if not any(r.startswith("torch<2.14") or r.startswith("torch>=2.13") for r in report["requires_dist"]):
-        problems.append(f"metadata does not pin the torch series: {report['requires_dist']}")
-    if not any(r.replace(" ", "") == "vllm==0.31.0;sys_platform==\"linux\"" for r in report["requires_dist"]):
-        problems.append(f"metadata does not pin vllm==0.31.0 for Linux (the validated vLLM; none on macOS, where vLLM is not on PyPI): {report['requires_dist']}")
+    # The extension is bound to one torch minor series: the requirement must name exactly one series, and a wheel for a series other than the primary one (what the PyPI
+    # wheel targets, compatibility.json binary.primary_torch_series) must carry the local version segment +torchX.Y so it cannot be mistaken for the primary wheel.
+    torch_reqs = [r for r in report["requires_dist"] if re.match(r"torch\b", r) and "extra ==" not in r]
+    series = None
+    if len(torch_reqs) == 1:
+        m = re.fullmatch(r"torch\s*(?:>=\s*(\d+)\.(\d+),\s*<\s*(\d+)\.(\d+)|<\s*(\d+)\.(\d+),\s*>=\s*(\d+)\.(\d+))", torch_reqs[0])
+        if m:
+            g = [int(x) for x in m.groups() if x is not None]
+            if g[2] == g[0] and g[3] == g[1] + 1:
+                series = f"{g[0]}.{g[1]}"
+    if series is None:
+        problems.append(f"metadata does not bind exactly one torch minor series (torch>=X.Y,<X.(Y+1)): {report['requires_dist']}")
+    else:
+        report["torch_series"] = series
+        version = (re.search(r"^Version: (.+)$", text, re.M) or [None, ""])[1]
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        primary = json.load(open(os.path.join(root, "compatibility.json")))["binary"]["primary_torch_series"]
+        local = version.partition("+")[2]
+        if series == primary and local:
+            problems.append(f"the wheel targets the primary torch series {primary} but has a local version segment: {version}")
+        if series != primary and local != f"torch{series}":
+            problems.append(f"the wheel targets torch {series} (primary: {primary}) but its version {version!r} lacks the local segment +torch{series}")
+    if any(re.match(r"vllm\b", r) and "extra ==" not in r for r in report["requires_dist"]):
+        problems.append(f"the vLLM engine must not be a hard dependency (an existing environment keeps its vLLM; use the engine extra): {report['requires_dist']}")
+    if "Provides-Extra: engine" not in text:
+        problems.append("metadata lacks the optional 'engine' extra (vllm for a fresh Linux environment)")
     # PyPI-ready long description: markdown, and no relative link or image (they do not resolve outside the repository)
     if "Description-Content-Type: text/markdown" not in text:
         problems.append("the metadata does not declare a text/markdown long description")

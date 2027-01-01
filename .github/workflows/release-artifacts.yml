@@ -75,7 +75,7 @@ jobs:
       - name: Build, check and inspect twice
         run: |
           bash tools/ci/bootstrap_pip.sh
-          python -m pip install --quiet "torch==2.13.0" --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --quiet "torch==2.14.0" --index-url https://download.pytorch.org/whl/cpu
           python -m pip install --quiet "build==1.6.1" "twine==7.0.0" "setuptools==80.9.0" wheel
           export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
           tools/build_release.sh out1
@@ -91,7 +91,7 @@ jobs:
           if-no-files-found: error
 
   linux-wheel:
-    name: Linux wheels (manylinux_2_28, CUDA 13, PyTorch 2.13.0, CPython 3.12 and 3.13)
+    name: Linux wheels (manylinux_2_28, CUDA 13, PyTorch 2.14.0, CPython 3.12 and 3.13)
     needs: guard
     runs-on: ubuntu-24.04
     outputs:
@@ -126,7 +126,7 @@ jobs:
           if-no-files-found: error
 
   linux-clean-install:
-    name: Linux clean install and tests (python ${{ matrix.py }}, torch + vLLM 0.31.0, no torch-boltccl, no BoltCCL)
+    name: Linux clean install and tests (python ${{ matrix.py }}, torch 2.14.0 + vLLM 0.36.0, no torch-boltccl, no BoltCCL)
     needs: linux-wheel
     runs-on: ubuntu-24.04
     strategy:
@@ -157,7 +157,7 @@ jobs:
             apt-get update -qq && apt-get install -y -qq git >/dev/null
             python -m venv /clean && . /clean/bin/activate
             bash /repo/tools/ci/bootstrap_pip.sh
-            pip install -q "vllm==0.31.0" pytest numpy
+            pip install -q "vllm==0.36.0" pytest numpy
             pip install -q /wh/*.whl
             pip list | grep -i -E "^(torch|vllm|vllm-boltccl|numpy|torch-boltccl|exo-boltccl) " || true
             # torch-boltccl must be absent: that is the point of the standalone architecture
@@ -173,7 +173,7 @@ jobs:
             cd /r && CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=2 python -m pytest -q -p no:cacheprovider tests/test_native_backend.py tests/test_independence.py tests/test_patches.py tests/test_plugin_contract.py tests/test_roworder.py tests/test_wire_vllm_parity.py'
 
   macos-wheel:
-    name: macOS arm64 wheel (CPython ${{ matrix.py }}, PyTorch 2.13.0, deployment target 14.0)
+    name: macOS arm64 wheel (CPython ${{ matrix.py }}, PyTorch 2.14.0, deployment target 14.0)
     needs: guard
     runs-on: macos-15
     strategy:
@@ -197,7 +197,7 @@ jobs:
           MACOSX_DEPLOYMENT_TARGET: "14.0"
         run: |
           bash vllm-boltccl/tools/ci/bootstrap_pip.sh
-          python -m pip install --quiet "torch==2.13.0" "build==1.6.1" numpy setuptools wheel
+          python -m pip install --quiet "torch==2.14.0" "build==1.6.1" numpy setuptools wheel
           mkdir -p out/inputs
           (cd boltccl && scripts/package_native.sh --out "$PWD/../core")
           cp core/boltccl-*.tar.gz out/inputs/
@@ -217,7 +217,7 @@ jobs:
         run: |
           python -m venv /tmp/clean && . /tmp/clean/bin/activate
           bash "$GITHUB_WORKSPACE/vllm-boltccl/tools/ci/bootstrap_pip.sh"
-          pip install --quiet "torch==2.13.0" pytest numpy
+          pip install --quiet "torch==2.14.0" pytest numpy
           pip install --quiet --no-deps out/*.whl
           pip list | grep -i -E "^(torch|vllm-boltccl|torch-boltccl|numpy) " || true
           python -c "import importlib.util as u; assert u.find_spec('torch_boltccl') is None; print('torch_boltccl: absent')"

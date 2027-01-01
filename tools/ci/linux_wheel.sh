@@ -20,9 +20,9 @@ export BOLTCCL_ROOT=$(ls -d /w/pfx/boltccl-*)
 : > "$OUT/reproducibility.txt"; : > "$OUT/build-environment.txt"
 for PYTAG in cp312-cp312 cp313-cp313; do
     PYBIN=/opt/python/$PYTAG/bin
-    # PyTorch 2.13.0 from PyPI: the Linux build is CUDA 13.0 and brings the CUDA runtime as pip packages, which is what the wheel is repaired against
+    # PyTorch 2.14.0 from PyPI: the Linux build is CUDA 13.0 and brings the CUDA runtime as pip packages, which is what the wheel is repaired against
     bash "$HERE/bootstrap_pip.sh" "$PYBIN/python"
-    "$PYBIN/pip" install -q "torch==2.13.0" "build==1.6.1" "auditwheel==6.8.2" "patchelf==0.17.2.4" numpy setuptools wheel
+    "$PYBIN/pip" install -q "torch==2.14.0" "build==1.6.1" "auditwheel==6.8.2" "patchelf==0.17.2.4" numpy setuptools wheel
     { echo "# $PYTAG"; "$PYBIN/pip" freeze; } >> "$OUT/build-environment.txt"
     for n in 1 2; do
         rm -rf "$SRC/vllm-boltccl/build"

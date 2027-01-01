@@ -1,0 +1,3 @@
+# Reference environment, source-audited and NOT yet run: vLLM 0.36.0 pins PyTorch 2.14.0 (its PyPI metadata). Only pins that are known are listed.
+vllm==0.36.0
+torch==2.14.0

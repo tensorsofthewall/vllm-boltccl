@@ -45,7 +45,7 @@ def test_documented_versions_match_the_manifest():
     install = _read("docs", "getting-started", "install.md")
     version = manifest["package"]["development_version"]
     assert version in compat and version in install
-    for v in manifest["frameworks"]["vllm"]["supported"]:
+    for v in manifest["frameworks"]["vllm"]["validated"] + manifest["frameworks"]["vllm"]["source_audited"]:
         assert v in compat and v in install
     assert manifest["python"]["requires"] == ">=3.12,<3.14"
     assert "3.12 and 3.13" in compat and "3.13 only" not in compat and "3.10 or newer" not in compat
@@ -58,7 +58,7 @@ def test_documented_versions_match_the_manifest():
     for page in (install, _read("docs", "guides", "cuda-metal.md")):
         assert metal["fork_tag"] in page
     assert ("/mnt" + "/BigChonk") not in install and "git apply" not in install
-    assert "**0.31.0**" in install and "0.30.0" not in manifest["frameworks"]["vllm"]["supported"]
+    assert "**0.31.0**" in install and "0.30.0" not in manifest["frameworks"]["vllm"]["validated"]
 
 
 def test_docs_state_the_standalone_architecture_and_no_registry_publication():
@@ -85,7 +85,7 @@ def test_documented_wheel_urls_name_the_current_release():
         urls = re.findall(r"https://github\.com/tensorsofthewall/vllm-boltccl/releases/download/\S+?\.whl", text)
         assert urls, name
         for url in urls:
-            assert f"/download/v{version}/vllm_boltccl-{version}-cp312-cp312-" in url, url
+            assert re.search(rf"/download/v{re.escape(version)}/vllm_boltccl-{re.escape(version)}(?:%2Btorch\d+\.\d+)?-cp312-cp312-", url), url
         assert any("manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl" in u for u in urls)
         assert any("macosx_14_0_arm64.whl" in u for u in urls)
 

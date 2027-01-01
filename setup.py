@@ -4,6 +4,7 @@ Never reaches into the BoltCCL source tree: only <BOLTCCL_ROOT>/include/boltccl
 and the installed library are used.
 """
 import glob
+import json
 import os
 import re
 import shlex
@@ -16,6 +17,25 @@ from torch.utils.cpp_extension import BuildExtension, CppExtension
 HERE = os.path.dirname(os.path.abspath(__file__))
 SUPPORTED_C_ABI = (2,)
 TESTED_WIRE_PROTOCOL = (4,)
+
+
+def torch_series(version):
+    m = re.match(r"(\d+)\.(\d+)", version)
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def binary_policy():
+    """(primary torch series, its requirement, this build's local-version tag) from the torch being built against. The compiled extension links torch's C++ ABI, which is only
+    stable inside one minor series, so the torch requirement is that series: a source build against the user's installed torch (any series) declares ``torch>=X.Y,<X.(Y+1)``
+    for exactly that torch and never asks pip to replace it. Only the primary series (compatibility.json, binary.primary_torch_series: what the PyPI wheel targets) keeps the
+    plain version; a build for another series gets a local version segment (``0.4.0+torch2.13``) so it can never be confused with the primary one."""
+    primary = json.load(open(os.path.join(HERE, "compatibility.json")))["binary"]["primary_torch_series"]
+    built = torch_series(torch.__version__)
+    if built is None:
+        fail(f"cannot read the torch series from torch {torch.__version__}")
+    series = f"{built[0]}.{built[1]}"
+    requirement = f"torch>={series},<{built[0]}.{built[1] + 1}"
+    return series, requirement, ("" if series == primary else f"+torch{series}")
 
 
 def fail(msg):
@@ -206,4 +226,28 @@ def _long_description():
     return _packaging_readme.long_description(open(os.path.join(HERE, "README.md"), encoding="utf-8").read(), version, os.environ.get("VLLM_BOLTCCL_README_REF", ""))
 
 
-setup(ext_modules=[ext], cmdclass={"build_ext": BuildExtension}, long_description=_long_description(), long_description_content_type="text/markdown")
+class BuildExtWithInfo(BuildExtension):
+    """Also record which torch this binary was built for in ``vllm_boltccl/_build_info.py``, so the package can refuse a mismatched torch BEFORE importing the extension."""
+
+    def run(self):
+        super().run()
+        if METADATA_ONLY:
+            return
+        target = os.path.join(HERE, "vllm_boltccl") if self.inplace else os.path.join(self.build_lib, "vllm_boltccl")
+        os.makedirs(target, exist_ok=True)
+        with open(os.path.join(target, "_build_info.py"), "w") as f:
+            f.write('"""Written by setup.py at build time: the torch this extension was built for."""\n'
+                    f"BUILT_WITH_TORCH = {torch.__version__!r}\n")
+
+
+SERIES, TORCH_REQUIREMENT, LOCAL_TAG = binary_policy()
+print(f"vllm-boltccl: built against torch {torch.__version__}: requirement {TORCH_REQUIREMENT!r}" + (f", local version {LOCAL_TAG}" if LOCAL_TAG else " (the primary series: plain version)"))
+
+setup(
+    ext_modules=[ext],
+    cmdclass={"build_ext": BuildExtWithInfo},
+    install_requires=[TORCH_REQUIREMENT],
+    options={"egg_info": {"tag_build": LOCAL_TAG}} if LOCAL_TAG else {},
+    long_description=_long_description(),
+    long_description_content_type="text/markdown",
+)

@@ -25,15 +25,41 @@
   },
   "frameworks": {
     "vllm": {
-      "supported": [
+      "validated": [
         "0.31.0"
       ],
+      "source_audited": [
+        "0.36.0"
+      ],
+      "interface_compatible": ">=0.31.0,<0.37.0",
+      "known_incompatible": [],
       "historically_validated": [
         "0.30.0"
-      ]
+      ],
+      "engine_extra": "vllm>=0.31,<0.37; sys_platform == 'linux'",
+      "pairings": {
+        "cuda-cpu-thunderbolt": {
+          "0.31.0": "validated (VLLM_USE_V2_MODEL_RUNNER=0 on both hosts)",
+          "0.36.0": "source-audited, run pending"
+        },
+        "cuda-cuda": {
+          "0.31.0": "not run",
+          "0.36.0": "source-audited, run pending"
+        },
+        "cuda-metal-thunderbolt": {
+          "0.31.0": "validated (V1 runner, vllm-metal 0.31.0 fork tag v0.31.0-tbccl1)",
+          "0.36.0": "known incompatible: vLLM 0.36 has only the V2 model runner, whose pipeline protocol needs every rank to take part in a sampled-token broadcast that vllm-metal does not implement; refused at start-up by capability detection"
+        }
+      },
+      "note": "Only versions in 'validated' have been run. 'source_audited' versions were read against the interfaces vllm-boltccl uses (docs/reference/framework-compatibility.md) and are not claimed as tested. Versions inside 'interface_compatible' that are neither are best-effort; an untested version is not treated as incompatible. The mandatory interfaces are checked by capability detection (vllm_boltccl/_vllm_compat.py); a missing one is a hard error."
     },
     "torch": {
-      "validated": "2.13.0"
+      "validated": "2.13.0",
+      "pypi_wheel_series": "2.14",
+      "release_wheel_series": [
+        "2.13"
+      ],
+      "source_build": "any installed torch: the extension is built against the torch in the environment (setup.py declares that torch's series as the requirement); series other than the validated and release-wheel ones are untested"
     },
     "vllm_metal": {
       "version": "0.31.0",
@@ -42,7 +68,19 @@
       "transport_patch_sha256": "af950dfc4da283efcbbd7e55dcf28d1ffe6d7d608ded034a6888ea56844b3756",
       "fork": "tensorsofthewall/vllm-metal",
       "fork_tag": "v0.31.0-tbccl1",
-      "fork_revision": "fa4f934586bc27ac974a54183237594d1dc28fc5"
+      "fork_revision": "fa4f934586bc27ac974a54183237594d1dc28fc5",
+      "candidates": [
+        {
+          "version": "0.36.0.post1",
+          "upstream_tag": "v0.36.0.post1",
+          "upstream_revision": "b2d2108b85f3d3ebd7b867d872069ba83ef87c9c",
+          "transport_patch": "vllm-metal-0001-pluggable-pp-transport-v0.36.0.post1.patch",
+          "transport_patch_sha256": "090ba986e521b7ae0117c66124d1ee3e5b381b067a2c280ef6239e29029b9a51",
+          "patched_commit": "544d5a6426aa2ab761eb4219f943e5a04c6cd05d",
+          "status": "local and unpublished: the patch applies cleanly to the upstream tag; no fork tag exists (v0.36.0.post1-boltccl1 is only proposed); not run on a Mac",
+          "cuda_pairing": "none: a Metal stage cannot be paired with vLLM 0.36.0 CUDA or CPU stages (see frameworks.vllm.pairings)"
+        }
+      ]
     },
     "mlx": {
       "validated": "0.32.1"
@@ -58,7 +96,7 @@
       ],
       "minimum_package": "0.9.0"
     },
-    "torch": ">=2.13,<2.14"
+    "torch": ">=2.14,<2.15"
   },
   "validated_configurations": [
     {
@@ -111,5 +149,17 @@
     "policy": "tcp",
     "native_core": false,
     "note": "Wheels link a BoltCCL built without the native Verbs transport. The native multi-communicator hub and native vLLM pipelines are not qualified for release and are not enabled."
-  }
+  },
+  "binary": {
+    "primary_torch_series": "2.14",
+    "primary_distribution": "PyPI (one wheel per platform and CPython: torch>=2.14,<2.15, the series vLLM 0.36.0 pins)",
+    "other_torch_series": "GitHub release wheels with a local version segment (for example 0.4.0+torch2.13, requires torch>=2.13,<2.14), or a source build against the installed torch without replacing it",
+    "note": "The extension links torch's C++ ABI, which is only stable within one minor series; it refuses to load against another series before it is imported."
+  },
+  "other_torch_series_assets": [
+    "vllm_boltccl-{version}+torch2.13-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+    "vllm_boltccl-{version}+torch2.13-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+    "vllm_boltccl-{version}+torch2.13-cp312-cp312-macosx_14_0_arm64.whl",
+    "vllm_boltccl-{version}+torch2.13-cp313-cp313-macosx_14_0_arm64.whl"
+  ]
 }
