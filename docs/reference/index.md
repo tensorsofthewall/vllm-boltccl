@@ -5,6 +5,8 @@
 
 configuration
 compatibility
+framework-compatibility
+reference-environments
 api
 licensing
 ```

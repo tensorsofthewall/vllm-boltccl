@@ -4,10 +4,11 @@ vLLM-BoltCCL 0.4.0 carries vLLM's pipeline traffic over **TCP only**. BoltCCL 0.
 
 ## How it is enforced
 
-No environment variable is set or changed by the package, and none is needed:
+In the default mode no environment variable is set or changed for the transport, and none is needed:
 
 - The release wheels link a BoltCCL built **without** the native Verbs transport. They contain no RDMA code and no dependency on `libibverbs`, so the wheels import and run identically on hosts with and without rdma-core or the driver.
-- `BOLTCCL_TRANSPORT=native` (and any explicit native slot or Verbs option) therefore **fails closed**: creating the communicator raises an `unsupported` error, instead of silently using TCP. `tcp`, `auto` and unset all use TCP.
+- `BOLTCCL_TRANSPORT=native` therefore **fails closed**: creating the communicator raises `NotImplementedError` ("TCP-only in this release; native RDMA is available through torch-boltccl and exo-boltccl; unset BOLTCCL_TRANSPORT or set it to tcp") before any native call, instead of silently using TCP. Any other explicit native slot or Verbs option is refused by the core with an `unsupported` error. `tcp`, `auto` and unset all use TCP.
+- In the optional `VLLM_BOLTCCL_PROCESS_GROUP=torch-boltccl` mode the torch-boltccl package can be native-capable, where unset or `auto` would let it select native RDMA; vllm-boltccl therefore sets `BOLTCCL_TRANSPORT=tcp` and `TORCH_BOLTCCL_CORE=tcp` (unless you set them) and refuses `native` there too.
 - `python -m vllm_boltccl.info` prints `"core": "tcp"`.
 
 ## Building from source

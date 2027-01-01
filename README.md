@@ -28,6 +28,10 @@ Two-stage pipeline parallelism (`PP=2`, `TP=1`, two-rank groups) in two pairings
 | **A. CUDA + CPU** | vLLM 0.31.0, CUDA 13 PyTorch | vLLM 0.31.0 (CPU build for macOS) | no |
 | **B. CUDA + Metal** | vLLM 0.31.0, CUDA 13 PyTorch | [`tensorsofthewall/vllm-metal`](https://github.com/tensorsofthewall/vllm-metal) at tag `v0.31.0-tbccl1` (vllm-metal 0.31.0 plus a generic transport seam) | **yes** |
 
+**Framework compatibility.** Tested (run): vLLM 0.31.0 with PyTorch 2.13.0. vLLM 0.36.0 (PyTorch 2.14.0) is source-audited and not run yet, and CUDA with Metal is not supported on it. Other versions are best effort: vllm-boltccl does not pin vLLM, never changes the vLLM or PyTorch you have, and checks the interfaces it needs when it starts. Each binary is built for one PyTorch series (PyPI wheel: 2.14; GitHub-release wheels: `+torch2.13`) and refuses another before loading; a source build uses your installed PyTorch. Details: [framework compatibility](docs/reference/framework-compatibility.md), [installation](docs/getting-started/install.md).
+
+Release wheels for the primary PyTorch 2.14 series are named like `vllm_boltccl-0.4.0-cp312-cp312-macosx_14_0_arm64.whl`; the install commands below use the validated PyTorch 2.13 series (`+torch2.13`).
+
 **Which pairing?** Choose A for the simplest Mac install (no fork); choose B when the Mac stage should run on the Apple GPU through vllm-metal. Validated model: Qwen3-0.6B, over Thunderbolt 4. The stack is Python 3.12 (the primary validated interpreter on both hosts; 3.13 wheels exist for the CUDA and CPU pairing), PyTorch 2.13.x and BoltCCL C ABI 2 / wire protocol 4. Other versions warn once at plugin activation and nothing is claimed for them. Tensor parallelism above 1 and other models are not validated ([known limitations](docs/project/limitations.md)). The authoritative version table is the [current ecosystem status](https://boltccl.tensorsofthewall.com/en/latest/project/ecosystem.html) (a living page) with the ecosystem [compatibility matrix](https://boltccl.tensorsofthewall.com/en/latest/reference/compatibility-matrix.html); this repository's [compatibility page](docs/reference/compatibility.md) and [validated configurations](docs/project/validated-configurations.md) record what was run for this release.
 
 ## Installation
@@ -39,7 +43,7 @@ Prebuilt wheels, no compiler, no BoltCCL install. Every command names its enviro
 ```sh
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python "vllm==0.31.0" --torch-backend cu130
-uv pip install --python .venv/bin/python --no-deps https://github.com/tensorsofthewall/vllm-boltccl/releases/download/v0.4.0/vllm_boltccl-0.4.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+uv pip install --python .venv/bin/python --no-deps https://github.com/tensorsofthewall/vllm-boltccl/releases/download/v0.4.0/vllm_boltccl-0.4.0%2Btorch2.13-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
 .venv/bin/python -m vllm_boltccl.info
 ```
 
@@ -48,7 +52,7 @@ uv pip install --python .venv/bin/python --no-deps https://github.com/tensorsoft
 ```sh
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python https://github.com/vllm-project/vllm/releases/download/v0.31.0/vllm-0.31.0%2Bcpu-cp312-cp312-macosx_11_0_arm64.whl
-uv pip install --python .venv/bin/python --no-deps https://github.com/tensorsofthewall/vllm-boltccl/releases/download/v0.4.0/vllm_boltccl-0.4.0-cp312-cp312-macosx_14_0_arm64.whl
+uv pip install --python .venv/bin/python --no-deps https://github.com/tensorsofthewall/vllm-boltccl/releases/download/v0.4.0/vllm_boltccl-0.4.0%2Btorch2.13-cp312-cp312-macosx_14_0_arm64.whl
 .venv/bin/python -m vllm_boltccl.info
 ```
 
@@ -57,7 +61,7 @@ uv pip install --python .venv/bin/python --no-deps https://github.com/tensorsoft
 ```sh
 git clone --branch v0.31.0-tbccl1 --depth 1 https://github.com/tensorsofthewall/vllm-metal.git
 (cd vllm-metal && ./install.sh)
-uv pip install --python vllm-metal/.venv-vllm-metal/bin/python --no-deps https://github.com/tensorsofthewall/vllm-boltccl/releases/download/v0.4.0/vllm_boltccl-0.4.0-cp312-cp312-macosx_14_0_arm64.whl
+uv pip install --python vllm-metal/.venv-vllm-metal/bin/python --no-deps https://github.com/tensorsofthewall/vllm-boltccl/releases/download/v0.4.0/vllm_boltccl-0.4.0%2Btorch2.13-cp312-cp312-macosx_14_0_arm64.whl
 vllm-metal/.venv-vllm-metal/bin/python -m vllm_boltccl.info
 ```
 

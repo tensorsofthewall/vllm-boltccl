@@ -6,18 +6,35 @@ All notable user-facing changes are recorded here. The format follows Keep a Cha
 
 ### Renamed
 
-- The distribution, repository and site are now **vllm-boltccl** (formerly vllm-tbccl); BoltCCL was formerly TBCCL. The import package `vllm_tbccl`, the c10d backend
-  name `"tbccl"`, the `VLLM_TBCCL_*` variables and the C ABI are unchanged. Install vllm-boltccl **after uninstalling** vllm-tbccl; importing with both installed
-  fails with the repair commands (see the migration page).
+- The distribution, repository and site are now **vllm-boltccl** (formerly vllm-tbccl); BoltCCL was formerly TBCCL. The import package is now `vllm_boltccl`
+  (was `vllm_tbccl`), the c10d backend is named `"boltccl"` (was `"tbccl"`), the variables are `VLLM_BOLTCCL_*` and `BOLTCCL_*` (were `VLLM_TBCCL_*` and
+  `TBCCL_*`; the transport switch is `BOLTCCL_TRANSPORT`). **There are no aliases, and a variable of an old name is refused, not ignored:** importing the package
+  with one set fails and names the new variable (an old `TBCCL_TRANSPORT=tcp` would otherwise stop restricting the transport). Install vllm-boltccl **after
+  uninstalling** vllm-tbccl. The wheels bundle BoltCCL 0.9.0 (C ABI 2; the wire protocol is unchanged at 4, so ranks of this and the previous line still interoperate on the wire).
 
 ### Changed
 
-- The wheels bundle BoltCCL 0.8.0. They are built against a BoltCCL **without** the native RDMA transport: vLLM stays on TCP in this release, no RDMA code is
-  linked, and `TBCCL_TRANSPORT=native` fails closed (an `unsupported` error at communicator creation). `setup.py` refuses a BoltCCL prefix that has the native transport unless `VLLM_TBCCL_ALLOW_NATIVE_CORE=1`.
-  `python -m vllm_tbccl.info` reports `core` (`tcp`).
+- The wheels are built against a BoltCCL **without** the native RDMA transport: vLLM stays on TCP in this release and no RDMA code is linked. An explicit
+  `BOLTCCL_TRANSPORT=native` is an error with a clear message (TCP-only in this release; native RDMA is available through torch-boltccl and exo-boltccl; unset the
+  variable or set `tcp`), raised before any native call and never served over TCP. `setup.py` refuses a BoltCCL prefix that has the native transport unless
+  `VLLM_BOLTCCL_ALLOW_NATIVE_CORE=1`. `python -m vllm_boltccl.info` reports `core` (`tcp`).
 
-- Packaging: the package now **requires `vllm==0.31.0` on Linux** (the only validated vLLM; it was unpinned, which would have installed the newest vLLM on PyPI) and
-  declares no vLLM requirement on macOS, where vLLM has no PyPI wheel. The wheel metadata carries classifiers, project URLs and a long description whose links point at the
+- **Framework compatibility.** vLLM is no longer a hard dependency: `vllm==0.31.0` is gone from the requirements and an `engine` extra (`vllm>=0.31,<0.37`, Linux)
+  is the fresh-environment path; an existing environment keeps its vLLM and PyTorch. vLLM versions are classified (validated: 0.31.0; source-audited, not run:
+  0.36.0; best effort elsewhere) and the unconditional "validated with" warning is replaced by capability detection of the interfaces the package needs: one
+  informative note for an unvalidated version, and an error naming the missing interface and the vLLM version when a required one is absent. CUDA with Metal is
+  refused on vLLM 0.36.0 (no V1 model runner; see [framework compatibility](docs/reference/framework-compatibility.md)). On vLLM 0.36 and later the plugin selects
+  the device-group pipeline transport (`VLLM_PP_TRANSPORT=nccl`) and refuses `copy_engine`. A failure of the plugin's setup is now raised when the platform is
+  resolved instead of silently leaving vLLM on its own NCCL platform.
+- **PyTorch.** The compiled extension is bound to one torch minor series: the PyPI wheel targets PyTorch 2.14 (the series vLLM 0.36.0 pins), other series are
+  GitHub-release wheels with a local version (`0.4.0+torch2.13`) or a source build against the installed PyTorch, which declares exactly that series and never
+  replaces it. The extension refuses a different series before it is loaded.
+- `VLLM_BOLTCCL_PROCESS_GROUP=torch-boltccl` now verifies that the `"boltccl"` backend was registered by the real torch-boltccl package (a backend of another
+  provider, or this package's own native module, is refused), selects TCP explicitly and refuses `native`.
+- The Metal transport finds vllm-metal's tensor bridge at either of its locations (`vllm_metal.pytorch_backend.tensor_bridge` up to 0.31.0, `vllm_metal.tensor_bridge` after).
+- A reference copy of the transport seam for vllm-metal `v0.36.0.post1` ships next to the `v0.31.0` one (local, unpublished, not run on a Mac).
+
+- Packaging: the wheel metadata carries classifiers, project URLs and a long description whose links point at the
   release tag, so the wheels are ready for PyPI; PyPI publication itself is prepared but has not happened. A source build without BoltCCL now says that only the wheels are supported.
 
 ### Changed (carried from the development line after 0.3.1)
