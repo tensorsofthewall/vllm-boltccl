@@ -13,6 +13,7 @@ BACKEND_NAME = "boltccl"
 SUPPORTED_C_ABI = (2,)
 TESTED_WIRE_PROTOCOL = (4,)
 MODES = ("native", "torch-boltccl")
+_registered_native = False  # True once this module registered its own backend in this process
 
 
 def mode() -> str:
@@ -47,8 +48,14 @@ def _load_native():
 
 
 def register_backend() -> None:
-    """Make ``backend="boltccl"`` available to torch.distributed. Idempotent; an already-registered "boltccl" (any provider) is left alone."""
+    """Make ``backend="boltccl"`` available to torch.distributed. Idempotent. In the torch-boltccl mode an already-registered "boltccl" is used as is; in the native mode a "boltccl" registered by another
+    provider (for example torch-boltccl imported first in this process) is refused instead of silently replacing this package's backend."""
+    global _registered_native
     if BACKEND_NAME in dist.Backend.backend_list:
+        if mode() == "native" and not _registered_native:
+            raise RuntimeError(
+                'vllm-boltccl: a c10d backend named "boltccl" was already registered in this process by another provider (torch-boltccl imported first?). '
+                "Only one provider can own the name. Import torch-boltccl in a different process, or set VLLM_BOLTCCL_PROCESS_GROUP=torch-boltccl to use its backend deliberately.")
         return
     if mode() == "native":
         from . import lifecycle
@@ -69,6 +76,7 @@ def register_backend() -> None:
         return backend
 
     dist.Backend.register_backend(BACKEND_NAME, create_backend, devices=[d for d in ("cpu", "cuda") if native.compiled_features().get(d)])
+    _registered_native = True
 
 
 def op_stats() -> dict:

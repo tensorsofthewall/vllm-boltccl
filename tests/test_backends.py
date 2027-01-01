@@ -99,3 +99,21 @@ def test_architecture_exported_from_local_model_dir(tmp_path, monkeypatch):
     monkeypatch.delenv("VLLM_BOLTCCL_ARCHITECTURE")
     backends._export_architecture()
     assert "VLLM_BOLTCCL_ARCHITECTURE" not in os.environ
+
+
+def test_native_registration_refuses_a_foreign_boltccl_backend(monkeypatch):
+    """torch-boltccl (or anything else) registered the name first: native mode must fail loudly, not silently use the other backend."""
+    import torch.distributed as dist
+
+    from vllm_boltccl import _backend
+
+    monkeypatch.setattr(dist.Backend, "backend_list", list(dist.Backend.backend_list) + ["boltccl"])
+    monkeypatch.setattr(_backend, "_registered_native", False)
+    monkeypatch.setenv("VLLM_BOLTCCL_PROCESS_GROUP", "native")
+    with pytest.raises(RuntimeError, match="already registered"):
+        _backend.register_backend()
+    monkeypatch.setenv("VLLM_BOLTCCL_PROCESS_GROUP", "torch-boltccl")  # deliberate use of the other provider: allowed
+    _backend.register_backend()
+    monkeypatch.setenv("VLLM_BOLTCCL_PROCESS_GROUP", "native")
+    monkeypatch.setattr(_backend, "_registered_native", True)  # our own earlier registration: idempotent
+    _backend.register_backend()
