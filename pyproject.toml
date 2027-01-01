@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "vllm-boltccl"
 version = "0.4.0"
-description = "Out-of-tree vLLM integration: vLLM device-group communication over BoltCCL (formerly BoltCCL) through a bundled, private c10d backend; formerly vllm-boltccl"
+description = "Out-of-tree vLLM integration: vLLM device-group communication over BoltCCL through a bundled, private c10d backend; formerly vllm-tbccl"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]

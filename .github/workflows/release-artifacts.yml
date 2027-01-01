@@ -9,7 +9,7 @@ on:
       boltccl_ref:
         description: "BoltCCL core ref (tag or commit) to build against"
         required: false
-        default: "v0.8.0"
+        default: "v0.9.0"
       release_tag:
         description: "Intended release tag (for example v0.2.0); when set, the workflow refuses to build unless it matches the package version and the release state"
         required: false
@@ -33,7 +33,7 @@ permissions:
 
 env:
   MANYLINUX_IMAGE: quay.io/pypa/manylinux_2_28_x86_64@sha256:076b19ef6e698f28649fa817c49d14443201e01da85240e8e52f93e8daa49bff
-  BOLTCCL_REF: ${{ inputs.boltccl_ref || 'v0.8.0' }}
+  BOLTCCL_REF: ${{ inputs.boltccl_ref || 'v0.9.0' }}
 
 jobs:
   guard:

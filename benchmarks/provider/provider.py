@@ -32,7 +32,7 @@ REQUIRED_VERSIONS = {'python': '>=3.12,<3.14',
  'torch': '>=2.13,<2.14',
  'vllm-boltccl': '>=0.2,<0.3',
  'vllm-metal': '0.31.0 (tensorsofthewall/vllm-metal fork, tag v0.31.0-tbccl1, for Metal stages)',
- 'libboltccl': {'c_abi': [1], 'wire_protocol': [4]}}
+ 'libboltccl': {'c_abi': [2], 'wire_protocol': [4]}}
 RUNTIME_CAPABILITIES = ['vLLM OpenAI-compatible server with pipeline_parallel_size=2', 'VLLM_BOLTCCL_ENABLE=1 platform plugin', 'CUDA device for cuda stages', 'vllm-metal for metal stages']
 MODEL_CONFIGURATION = {'required': True,
  'note': 'a local model directory per host (executables.vllm_model_dir); the provider never downloads weights. Reference configuration: Qwen3-0.6B bf16, PP=2, TP=1'}

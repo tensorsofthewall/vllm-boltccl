@@ -14,7 +14,7 @@ from setuptools import setup
 from torch.utils.cpp_extension import BuildExtension, CppExtension
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SUPPORTED_C_ABI = (1,)
+SUPPORTED_C_ABI = (2,)
 TESTED_WIRE_PROTOCOL = (4,)
 
 

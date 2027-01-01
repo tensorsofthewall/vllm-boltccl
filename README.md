@@ -11,7 +11,7 @@ vllm-boltccl is an out-of-tree [vLLM](https://github.com/vllm-project/vllm) plat
 
 > **Status:** **0.4.0** (experimental). 0.2.0rc1 had a correctness defect for CUDA and Metal pipelines under concurrent requests (row order between the stages); it is fixed since 0.2.0rc2, see the [changelog](CHANGELOG.md). Do not use 0.2.0rc1.
 >
-> **vllm-boltccl was formerly vllm-boltccl** (BoltCCL was formerly BoltCCL): see [migrating](docs/getting-started/migration.md) before installing over an existing vllm-boltccl. vLLM stays on **TCP** in this release; the experimental native RDMA transport of BoltCCL is not used ([transport policy](docs/guides/transport-policy.md)).
+> **vllm-boltccl was formerly vllm-tbccl** (BoltCCL was formerly TBCCL): the import package, backend name and environment variables changed too; see [migrating](docs/getting-started/migration.md) before installing over an existing vllm-tbccl. vLLM stays on **TCP** in this release; the experimental native RDMA transport of BoltCCL is not used ([transport policy](docs/guides/transport-policy.md)).
 
 vllm-boltccl is **standalone**: the wheel carries its own small native c10d backend, statically linked to libboltccl's stable C ABI. It owns no transport or algorithm, and it does **not** use or require torch-boltccl (or any other BoltCCL adapter).
 

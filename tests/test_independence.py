@@ -62,7 +62,7 @@ def test_compatibility_manifest_has_no_adapter_requirement():
 
     requires = json.load(open(os.path.join(ROOT, "compatibility.json")))["requires"]
     assert "torch_boltccl" not in requires and "torch-boltccl" not in requires
-    assert requires["boltccl"] == {"c_abi": [1], "wire_protocol": [4], "minimum_package": "0.8.0"}
+    assert requires["boltccl"] == {"c_abi": [1], "wire_protocol": [4], "minimum_package": "0.9.0"}
 
 
 def test_installed_metadata_has_no_adapter_requirement():

@@ -1,6 +1,6 @@
 # Transport policy (TCP in this release)
 
-vLLM-BoltCCL 0.4.0 carries vLLM's pipeline traffic over **TCP only**. BoltCCL 0.8.0 has an experimental native RDMA transport for Thunderbolt hosts with the separately installed Thunderbolt-RDMA driver, and the other adapters (Torch-BoltCCL, Exo-BoltCCL) can use it. vLLM does not, because the multi-communicator setup vLLM needs (a hub of several communicators over one native link) has not been qualified for release.
+vLLM-BoltCCL 0.4.0 carries vLLM's pipeline traffic over **TCP only**. BoltCCL 0.9.0 has an experimental native RDMA transport for Thunderbolt hosts with the separately installed Thunderbolt-RDMA driver, and the other adapters (Torch-BoltCCL, Exo-BoltCCL) can use it. vLLM does not, because the multi-communicator setup vLLM needs (a hub of several communicators over one native link) has not been qualified for release.
 
 ## How it is enforced
 

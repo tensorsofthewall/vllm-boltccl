@@ -15,7 +15,7 @@
   ],
   "exclude_reason": "Validation reports, decision records, the changelog page and the benchmark results page record what was true or measured for an earlier version and must keep those versions. They are not scanned for release URLs or artifact names.",
   "versions": {
-    "bundled_boltccl": "0.8.0"
+    "bundled_boltccl": "0.9.0"
   },
   "statements": [
     {

@@ -13,7 +13,7 @@
     "release_candidate": false,
     "target_release": "0.4.0",
     "released": false,
-    "note": "0.4.0 renames the distribution vllm-boltccl to vllm-boltccl (BoltCCL was formerly BoltCCL; the import package vllm_boltccl, the backend name and every configuration interface are unchanged), bundles BoltCCL 0.8.0 built WITHOUT the native Verbs transport (vLLM stays on TCP in this release: no native code is linked and BOLTCCL_TRANSPORT=native fails closed), and carries the unpublished development changes since 0.3.1 (opt-in lifecycle shutdown hooks, peer-loss handling, gather refusal, static-link fix)."
+    "note": "0.4.0 completes the BoltCCL rename of vllm-tbccl: distribution vllm-boltccl, import package vllm_boltccl, c10d backend \"boltccl\", VLLM_BOLTCCL_* variables, no aliases. It bundles BoltCCL 0.9.0 built WITHOUT the native Verbs transport (vLLM stays on TCP in this release: no native code is linked and BOLTCCL_TRANSPORT=native fails closed), and carries the unpublished development changes since 0.3.1 (opt-in lifecycle shutdown hooks, peer-loss handling, gather refusal, static-link fix)."
   },
   "python": {
     "requires": ">=3.12,<3.14",
@@ -51,12 +51,12 @@
   "requires": {
     "boltccl": {
       "c_abi": [
-        1
+        2
       ],
       "wire_protocol": [
         4
       ],
-      "minimum_package": "0.8.0"
+      "minimum_package": "0.9.0"
     },
     "torch": ">=2.13,<2.14"
   },
