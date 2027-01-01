@@ -12,9 +12,11 @@ Nothing here touches scheduling, placement, KV-cache policy, model code or sampl
 import os
 
 import torch
-from vllm.distributed import get_pp_group
 
+from . import _vllm_compat as compat
 from . import roworder
+
+get_pp_group = compat.import_vllm_symbols("vllm.distributed", "get_pp_group")
 
 # Layouts a device kind can consume, for the kinds that restrict them (None = unrestricted). Sources: vLLM 0.31.0 CPU_ATTN.supported_kv_cache_layouts;
 # vllm-metal MetalWorker.get_supported_kv_cache_layouts() == [KV_CACHE_LAYOUT] == ["LBNHC"] (vllm_metal/attention/caches/placement.py).
@@ -40,14 +42,24 @@ def restrict_layouts(own: list[str], peer_kind: str | None, own_kind: str, overr
 class _HeteroLayouts:
     _boltccl_kind = "cuda"
 
+    def _pipeline_peer_kind(self):
+        """Device kind of this stage's pipeline peer ('cuda', 'cpu', 'metal'), or None without a two-stage pipeline. Read once (a bounded store wait)."""
+        if not hasattr(self, "_boltccl_peer"):
+            pp = get_pp_group()
+            self._boltccl_peer = getattr(pp.device_communicator, "peer_device_type", None) if pp.world_size == 2 else None
+        return self._boltccl_peer
+
+    def _require_metal_peer_support(self) -> None:
+        """A Metal peer needs the V1 model runner's hook points (roworder.py). vLLM without them (0.36 and later: V2 runner only) cannot carry that pairing:
+        refuse with the missing capability instead of failing on the first request or hanging in a collective the Metal stage never enters."""
+        if self._pipeline_peer_kind() == "metal" and getattr(self, "model_runner", None) is not None:
+            compat.require_row_order_hooks(self.model_runner)
+
     def get_supported_kv_cache_layouts(self) -> list[str]:
         own = super().get_supported_kv_cache_layouts()  # type: ignore[misc]
         override = os.environ.get("VLLM_BOLTCCL_KV_LAYOUTS")
-        peer = None
-        pp = get_pp_group()
-        if pp.world_size == 2:
-            peer = getattr(pp.device_communicator, "peer_device_type", None)
-        return restrict_layouts(own, peer, self._boltccl_kind, override)
+        self._require_metal_peer_support()
+        return restrict_layouts(own, self._pipeline_peer_kind(), self._boltccl_kind, override)
 
     def shutdown(self) -> None:
         # Destroy the BoltCCL groups first (idempotent), then the base worker's own, possibly slow, shutdown: see lifecycle.py.
@@ -60,9 +72,13 @@ class _HeteroLayouts:
     def execute_model(self, scheduler_output):
         # Row order toward a Metal pipeline peer (roworder.py): record the step so the communicator can state this stage's actual row order
         # and the received rows can be put into this stage's input-batch order.
-        roworder.STATE.begin_step(self.model_runner, scheduler_output)
-        install_row_order_hook(self.model_runner)
-        install_group_row_order_hooks(get_pp_group())
+        # Only a Metal peer orders rows differently; with any other peer nothing is installed and the step is vLLM's own (so it also runs on a runner
+        # that has none of these hook points).
+        if self._pipeline_peer_kind() == "metal":
+            self._require_metal_peer_support()
+            roworder.STATE.begin_step(self.model_runner, scheduler_output)
+            install_row_order_hook(self.model_runner)
+            install_group_row_order_hooks(get_pp_group())
         return super().execute_model(scheduler_output)  # type: ignore[misc]
 
 

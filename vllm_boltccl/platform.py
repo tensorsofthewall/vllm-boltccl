@@ -8,21 +8,32 @@ VLLM_BOLTCCL_PLATFORM=cpu|cuda forces the base platform (default: cuda when a CU
 import os
 import sys
 
-# The vLLM version this package is validated against (0.30.0 was validated for 0.2.0rc1 and is historical). Other versions are used at the user's risk and warn once.
-SUPPORTED_VLLM = ("0.31.0",)
+from . import _vllm_compat as compat
+
+# Which vLLM versions were run (VALIDATED_VLLM), only read (SOURCE_AUDITED_VLLM) or must be refused (KNOWN_INCOMPATIBLE_VLLM) is defined in _vllm_compat.py;
+# an untested version is used if every required interface is present and gets one informative note.
+VALIDATED_VLLM = compat.VALIDATED_VLLM
+
+# vLLM discards what an out-of-tree platform plugin raises while it probes the plugins (it logs at debug or warning level and falls back to its own CUDA platform,
+# which would silently use NCCL). A failure of the plugin's setup is therefore kept here and raised when the platform class is resolved, which vLLM does not catch.
+_setup_error = None
 
 
 def _check_vllm_version() -> None:
-    """Warn once on an unvalidated vLLM. Uses package metadata, not ``import vllm``: this runs inside vLLM's platform resolution and must not trigger it again."""
-    import importlib.metadata as md
-    import warnings
+    """Informative one-time note on a vLLM that is not validated; raises for a known-incompatible one. Uses package metadata, not ``import vllm``: this runs
+    inside vLLM's platform resolution and must not trigger it again."""
+    compat.note_version()
 
+
+def _guarded_setup(fn) -> None:
+    global _setup_error
     try:
-        v = md.version("vllm")
-    except md.PackageNotFoundError:
-        return
-    if v.split("+")[0] not in SUPPORTED_VLLM:
-        warnings.warn(f"vllm-boltccl was validated with vLLM {SUPPORTED_VLLM}; found {v}", RuntimeWarning, stacklevel=2)
+        fn()
+    except Exception as e:  # noqa: BLE001 - deferred on purpose, see _setup_error
+        _setup_error = e
+        import logging
+
+        logging.getLogger("vllm_boltccl").error("vllm-boltccl: setup failed: %s: %s", type(e).__name__, e)
 
 
 def install_cpu_group_backend() -> None:
@@ -62,31 +73,28 @@ def boltccl_platform_plugin() -> str | None:
         return None
     from . import backends
 
-    if backends.select_backend() == "metal":
-        # vllm-metal owns MetalPlatform. Two out-of-tree platform plugins cannot both be active, so DECLINE here and only attach as a
-        # transport provider through vllm-metal's generic hooks.
+    metal = backends.select_backend() == "metal"
+
+    def setup() -> None:
         from ._backend import register_backend
 
-        register_backend()
+        register_backend()  # the "boltccl" c10d backend
         _check_vllm_version()
-        backends.configure_metal_environment()
+        if metal:
+            backends.configure_metal_environment()
+        else:
+            # Control groups: gloo does not rendezvous between Linux and macOS PyTorch builds and vLLM hard-codes it (see install_cpu_group_backend).
+            os.environ.setdefault("VLLM_CPU_GROUP_BACKEND", "boltccl")
         install_cpu_group_backend()
         from . import diagnostics
 
         diagnostics.start_pg_trace()
+
+    _guarded_setup(setup)
+    if metal:
+        # vllm-metal owns MetalPlatform. Two out-of-tree platform plugins cannot both be active, so DECLINE here and only attach as a
+        # transport provider through vllm-metal's generic hooks.
         return None
-    from ._backend import register_backend
-
-    register_backend()  # the "boltccl" c10d backend
-
-    _check_vllm_version()
-    # Control groups: gloo does not rendezvous between Linux and macOS PyTorch builds and vLLM hard-codes it (see install_cpu_group_backend).
-    os.environ.setdefault("VLLM_CPU_GROUP_BACKEND", "boltccl")
-    install_cpu_group_backend()
-    from . import diagnostics
-
-    diagnostics.start_pg_trace()
-
     return "vllm_boltccl.platform.BoltcclCudaPlatform" if _base_kind() == "cuda" else "vllm_boltccl.platform.BoltcclCpuPlatform"
 
 
@@ -100,10 +108,21 @@ def _use_boltccl_worker(vllm_config, default_cls: str, boltccl_cls: str) -> None
         pc.worker_cls = boltccl_cls
 
 
+def _prepare_platform(kind: str) -> None:
+    """Runs when vLLM resolves the platform class (outside the plugin probe, so what is raised here reaches the user): a deferred setup failure, a
+    known-incompatible vLLM or a missing mandatory vLLM platform interface stops here with a message."""
+    if _setup_error is not None:
+        raise _setup_error
+    # Only the platform class is checked here: the rest needs vLLM's distributed layer, which cannot be imported while the platform is being resolved, and the
+    # pipeline transport policy probes a vLLM submodule; both run in check_and_update_config, once the platform exists and before any worker is started.
+    compat.require_capabilities(kind, groups=("platform",))
+
+
 def __getattr__(name):
     # Define the platform classes lazily: importing vLLM's platform modules at plugin-discovery time would itself try to
     # resolve current_platform.
     if name == "BoltcclCudaPlatform":
+        _prepare_platform("cuda")
         from vllm.platforms.cuda import CudaPlatform
 
         class BoltcclCudaPlatform(CudaPlatform):
@@ -111,6 +130,8 @@ def __getattr__(name):
 
             @classmethod
             def check_and_update_config(cls, vllm_config) -> None:
+                compat.require_capabilities("cuda", groups=("runtime",))
+                compat.apply_pp_transport_policy(os.environ)
                 super().check_and_update_config(vllm_config)
                 _use_boltccl_worker(vllm_config, "vllm.v1.worker.gpu_worker.Worker", "vllm_boltccl.worker_cuda.BoltcclGpuWorker")
 
@@ -122,6 +143,7 @@ def __getattr__(name):
         globals()[name] = BoltcclCudaPlatform
         return BoltcclCudaPlatform
     if name == "BoltcclCpuPlatform":
+        _prepare_platform("cpu")
         from vllm.platforms.cpu import CpuPlatform
 
         class BoltcclCpuPlatform(CpuPlatform):
@@ -129,6 +151,8 @@ def __getattr__(name):
 
             @classmethod
             def check_and_update_config(cls, vllm_config) -> None:
+                compat.require_capabilities("cpu", groups=("runtime",))
+                compat.apply_pp_transport_policy(os.environ)
                 super().check_and_update_config(vllm_config)
                 _use_boltccl_worker(vllm_config, "vllm.v1.worker.cpu_worker.CPUWorker", "vllm_boltccl.worker_cpu.BoltcclCpuWorker")
 

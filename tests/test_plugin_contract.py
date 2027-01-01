@@ -1,4 +1,4 @@
-"""Plugin discovery, platform registration, supported-version tuple and the scope of the control-group backend wrapper (vLLM 0.31.0)."""
+"""Plugin discovery, platform registration, validated-version tuple and the scope of the control-group backend wrapper (vLLM 0.31.0)."""
 import importlib.metadata as md
 import importlib.util
 import os
@@ -49,10 +49,10 @@ def test_metal_platform_stays_owner_when_both_plugins_are_installed():
     assert off.stdout.strip().splitlines()[-1] == "MetalPlatform None None None", (off.stdout[-400:], off.stderr[-400:])
 
 
-def test_supported_vllm_tuple_is_declared():
+def test_validated_vllm_tuple_is_declared():
     from vllm_boltccl import platform
 
-    assert platform.SUPPORTED_VLLM == ("0.31.0",)
+    assert platform.VALIDATED_VLLM == ("0.31.0",)  # the versions that were run; the audited/interface-compatible model is in _vllm_compat.py
 
 
 def _record(monkeypatch):

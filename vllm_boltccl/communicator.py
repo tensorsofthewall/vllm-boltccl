@@ -15,13 +15,18 @@ Operations vLLM does not need for PP=2/TP=1 raise NotImplementedError.
 """
 import torch
 import torch.distributed as dist
-from vllm.distributed.device_communicators.base_device_communicator import DeviceCommunicatorBase
-from vllm.distributed.parallel_state import TensorMetadata, _split_tensor_dict
 
+from . import _vllm_compat as compat
 from . import diagnostics as diag
 from .peer import peer_kind, publish_kind
 from . import roworder
 from .wire import recv_object, send_object
+
+# Both base-class interfaces (vLLM 0.31.0 and 0.36.0) are served by one subclass: it overrides only the operations below and inherits everything else, including the
+# methods a newer vLLM adds (update_mask, allocate_combine_input, combine_into_output, reduce_scatterv_into_output, all_to_all_single, retire_device_collectives, ...),
+# whose defaults are correct for a group that has no expert-parallel all2all manager. A vLLM without the symbols below fails here with the version and the symbol named.
+DeviceCommunicatorBase = compat.import_vllm_symbols("vllm.distributed.device_communicators.base_device_communicator", "DeviceCommunicatorBase")
+TensorMetadata, _split_tensor_dict = compat.import_vllm_symbols("vllm.distributed.parallel_state", "TensorMetadata", "_split_tensor_dict")
 
 
 class BOLTCCLDeviceCommunicator(DeviceCommunicatorBase):

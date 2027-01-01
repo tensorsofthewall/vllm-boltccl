@@ -1,4 +1,4 @@
-"""vllm_boltccl.wire reproduces vLLM's GroupCoordinator.send_object/recv_object byte for byte (pinned for the vLLM versions in SUPPORTED_VLLM)."""
+"""vllm_boltccl.wire reproduces vLLM's GroupCoordinator.send_object/recv_object byte for byte (pinned for the validated vLLM versions; the audited 0.36.0 has the same four functions, AST-identical to 0.31.0)."""
 from collections import deque
 from types import SimpleNamespace
 
@@ -10,7 +10,7 @@ import vllm  # noqa: E402
 from vllm.distributed.parallel_state import GroupCoordinator  # noqa: E402
 
 from vllm_boltccl import wire  # noqa: E402
-from vllm_boltccl.platform import SUPPORTED_VLLM  # noqa: E402
+from vllm_boltccl._vllm_compat import SOURCE_AUDITED_VLLM, VALIDATED_VLLM  # noqa: E402
 
 OBJECTS = [{"a": 1, "b": [1, 2, 3]}, ("x", None, 3.5), list(range(10_000))]
 
@@ -37,7 +37,7 @@ def _coordinator(group):
 
 
 def test_vllm_version_is_one_this_wire_format_was_checked_against():
-    assert vllm.__version__.split("+")[0] in SUPPORTED_VLLM
+    assert vllm.__version__.split("+")[0] in VALIDATED_VLLM + SOURCE_AUDITED_VLLM
 
 
 @pytest.mark.parametrize("obj", OBJECTS)
