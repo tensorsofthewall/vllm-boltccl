@@ -42,10 +42,21 @@ jobs:
             echo "| $name | $s |" >> "$GITHUB_STEP_SUMMARY"
             case $rc in 0|3|5) ;; *) FAIL=1;; esac
           }
+          # The tool unit tests feed the maintenance tools deliberately bad fixtures, and the tools print their findings for them (for example
+          # "fork_revision is not a full 40-character SHA"). That is self-test noise, not a finding about this repository, so the output of the
+          # unit tests is shown only when they FAIL; the checks on the real repository print normally.
+          check_quiet() {
+            name=$1; shift
+            log=$(mktemp); "$@" >"$log" 2>&1; rc=$?
+            if [ $rc -ne 0 ]; then echo "::group::$name (failed; output follows)"; cat "$log"; echo "::endgroup::"; else echo "$name: passed (fixture output suppressed)"; fi
+            rm -f "$log"
+            case $rc in 0) s=OK;; *) s="ERROR (exit $rc)"; FAIL=1;; esac
+            echo "| $name | $s |" >> "$GITHUB_STEP_SUMMARY"
+          }
           page() { curl -fsS --retry 3 --retry-delay 5 -o /dev/null "$1" || return 3; }
           check "release state (the version must be released)" python3 tools/check_release_state.py --require-released
           check "release documentation describes the released version" python3 tools/check_release_docs.py
-          check "maintenance tooling tests" python3 -m unittest tests/test_maintenance_tools.py
+          check_quiet "maintenance tooling tests (self-test)" python3 -m unittest tests/test_maintenance_tools.py
           check "trust-store dependency policy" python3 tools/check_trust_dependencies.py
           check "framework pin (online, with provenance)" python3 tools/check_framework_pin.py --online --patch-diff
           check "stable GitHub Release, tag, artifacts and SBOMs" python3 tools/verify_public_release.py --metadata-only
