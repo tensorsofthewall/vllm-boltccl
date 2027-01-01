@@ -16,6 +16,10 @@ All notable user-facing changes are recorded here. The format follows Keep a Cha
   linked, and `TBCCL_TRANSPORT=native` fails closed (an `unsupported` error at communicator creation). `setup.py` refuses a BoltCCL prefix that has the native transport unless `VLLM_TBCCL_ALLOW_NATIVE_CORE=1`.
   `python -m vllm_tbccl.info` reports `core` (`tcp`).
 
+- Packaging: the package now **requires `vllm==0.31.0` on Linux** (the only validated vLLM; it was unpinned, which would have installed the newest vLLM on PyPI) and
+  declares no vLLM requirement on macOS, where vLLM has no PyPI wheel. The wheel metadata carries classifiers, project URLs and a long description whose links point at the
+  release tag, so the wheels are ready for PyPI; PyPI publication itself is prepared but has not happened. A source build without BoltCCL now says that only the wheels are supported.
+
 ### Changed (carried from the development line after 0.3.1)
 
 - A collective (`all_reduce`, `broadcast`, `all_gather`) that this rank refuses on its own arguments (a tensor that cannot be mapped, such as a

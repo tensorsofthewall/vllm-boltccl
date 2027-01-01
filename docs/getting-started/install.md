@@ -46,6 +46,8 @@ The Linux wheel is linked against `libtorch_cuda.so` and `libc10_cuda.so`: it ne
 
 The 0.4.0 wheels (`cp312` and `cp313`) and sdist are attached to the GitHub release [`v0.4.0`](https://github.com/tensorsofthewall/vllm-boltccl/releases/tag/v0.4.0). They are not published on PyPI or TestPyPI.
 
+**Planned: PyPI.** The wheels are prepared for publication on PyPI (Linux x86_64 and macOS arm64, CPython 3.12 and 3.13; no source distribution, because the extension builds only against an installed BoltCCL), but the project is not yet published there. Until a release says otherwise, use the GitHub-release wheels above. After the first PyPI release the install will be `uv pip install vllm-boltccl`: on Linux it pulls `vllm==0.31.0` and the matching PyTorch (a CUDA 13 build) and needs no BoltCCL install; on a Mac it does not install vLLM (vLLM has no macOS wheel on PyPI: keep using its macOS wheel or the vllm-metal installer as described below), and the Metal pairing still needs the vllm-metal fork at its immutable tag. Transport stays TCP: a native request (`BOLTCCL_TRANSPORT=native`) fails closed in this release.
+
 ```{warning}
 0.2.0rc1 (superseded) derived the CUDA and Metal row order from the scheduler output and could exchange activations between concurrent requests; use 0.2.0rc2 or later for that pairing (see the [changelog](https://github.com/tensorsofthewall/vllm-boltccl/blob/main/CHANGELOG.md)).
 ```

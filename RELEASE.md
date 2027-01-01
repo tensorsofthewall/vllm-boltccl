@@ -26,7 +26,7 @@ e. Confirm that historical references stay as measured: benchmark and validation
 f. Updating the live ecosystem manifest after publishing (the follow-up change) does not replace this check; it runs before the tag.
 g. A change that touches only documentation or release tooling needs no physical requalification of the runtime or of performance; the manual physical-qualification policy in step 5 is unchanged and applies to runtime, transport and collective changes.
 h. The `stable` documentation is built from the release tag, so it carries the documentation of that release only; the current homepages, charts, troubleshooting guides and code maps appear on `stable` when the next release is tagged. Until then the README links `latest` (development documentation) for them, and says so. Do not rewrite a published release's documentation to catch up.
-i. **README as a PyPI long description.** `pyproject.toml` uses `readme = "README.md"`, whose relative image paths (`branding/lockups/...`) and relative links do not resolve on PyPI. If a release is ever published to PyPI, build the long description from the README with relative URLs rewritten to the tagged raw and blob URLs of this repository (`https://raw.githubusercontent.com/tensorsofthewall/<repo>/vX.Y.Z/...` for images, `https://github.com/tensorsofthewall/<repo>/blob/vX.Y.Z/...` for links) in the release build only, and render it with `twine check` before uploading. The GitHub README itself stays unchanged. No PyPI release is planned.
+i. **README as a PyPI long description.** The build does this itself: `setup.py` renders the README with every relative link and image rewritten to the absolute URLs of the tag `v<version>` (`_packaging_readme.py`; `VLLM_BOLTCCL_README_REF` overrides the ref while testing), so the wheel metadata renders on PyPI; the README in the repository is unchanged, and `tools/inspect_wheel.py` fails a wheel whose long description still has a relative target. Because the tag is the one being released, its URLs resolve only once the tag exists.
 
 ## Build, inspect and preflight
 
@@ -38,7 +38,7 @@ i. **README as a PyPI long description.** `pyproject.toml` uses `readme = "READM
 
 11. Create a signed, annotated tag `vX.Y.Z` on the commit that `release-artifacts` built (see below). Release tags are immutable.
 12. Create the GitHub release from the tag (a pre-release for a release candidate) with the changelog section, the artifacts, `SHA256SUMS` and the SBOMs. The release body links the installation guide, the compatibility page, the known limitations, the validation page and the current ecosystem page, and names the exact framework fork pin.
-13. Publish to a package registry only after the artifacts have been inspected: none is used at present.
+13. Publish to a package registry only after the artifacts have been inspected and the GitHub release exists. The PyPI path is prepared and described in the next section; it is a separate, approved action, and nothing is uploaded by any other workflow.
 14. In a follow-up change on `main`, set `released` to true.
 15. In the boltccl repository, update `release/ecosystem.json` (version, tag, commit, pins) in the same release cycle and run `python3 tools/check_ecosystem_manifest.py --online`; nothing else duplicates the current ecosystem status.
 
@@ -72,3 +72,29 @@ vllm-boltccl releases a pure-Python wheel and a source distribution. Every artif
 - A broken release is fixed by a later patch release, never by changing the existing tag or its artifacts.
 - Release tags are signed annotated tags (`git tag -s`) created by a maintainer whose signing key is registered with GitHub. Commit signing is a separate matter and is not required to release.
 - Pre-release tags use the same `v*` form with a SemVer pre-release suffix and follow the same immutability rule.
+
+## PyPI publication (prepared, not performed)
+
+The only upload path is the `publish-pypi` workflow. It takes the **exact wheels of an existing GitHub release** (no rebuild), so the bytes on PyPI are the bytes that `release-artifacts` built, summed, described and attested. No source distribution is uploaded: the extension builds only against an installed BoltCCL, so an sdist on PyPI would only turn "no matching distribution" into a build failure; the sdist stays a GitHub release asset. Wheels tagged `linux_x86_64` are refused (PyPI rejects them); the release carries `manylinux_2_27_x86_64.manylinux_2_28_x86_64` and `macosx_14_0_arm64` wheels for CPython 3.12 and 3.13.
+
+**One-time setup (maintainer).** Nothing below holds a secret; there is no API token.
+
+1. On pypi.org, and separately on test.pypi.org, add a *pending publisher* (Account settings, Publishing): project name `vllm-boltccl`, owner `tensorsofthewall`, repository `vllm-boltccl`, workflow file `publish-pypi.yml`, environment `pypi` (`testpypi` on TestPyPI). A pending publisher does not reserve the name: it is created by the first successful upload, so check the name again shortly before the first upload and publish without delay after that.
+2. In the repository settings create the environments `pypi` and `testpypi`, require a reviewer on each, and restrict them to `main` and release tags. The upload job cannot start without that approval.
+3. Enable two-factor authentication on both PyPI accounts and keep at least two owners once the project exists.
+
+**Before uploading.** The GitHub release for the tag exists and is not a draft, `python3 tools/verify_public_release.py --download` passes, and the version on PyPI does not exist yet (a PyPI file name can never be reused, even after deletion).
+
+**Uploading.** Run the `publish-pypi` workflow by hand with the release tag, first with `index: testpypi`. The `stage` job downloads the release wheels and `SHA256SUMS`, verifies each wheel's GitHub attestation, runs `tools/stage_pypi_upload.py` (digests, manifest file names, no sdist, no `linux_*` wheel, tag equal to the target release) and `twine check --strict`; the `publish` job then uploads through Trusted Publishing after the environment approval.
+
+**TestPyPI resolution recipe (documented, not executed).** TestPyPI is a separate index with unrelated projects of the same names, so never let an installer choose between indexes: the dependencies (`torch`, `vllm`) must come from PyPI only and `vllm-boltccl` from TestPyPI only. In a fresh environment, first install the dependencies from PyPI (`uv pip install --python <env>/bin/python "vllm==0.31.0"` with the documented CUDA 13 torch index), then install the package alone with no dependency resolution and a pinned version and digest:
+
+```
+uv pip install --python <env>/bin/python --no-deps --index-url https://test.pypi.org/simple/ "vllm-boltccl==<version>" --require-hashes -r hashes.txt
+```
+
+where `hashes.txt` holds `vllm-boltccl==<version> --hash=sha256:<digest of the wheel from SHA256SUMS>`. Do not use `--extra-index-url` with both indexes and do not use `--index-strategy unsafe-best-match` for this step. Then run the smoke check from the installation guide.
+
+**Verification after upload.** The files and digests on the project page equal the release's `SHA256SUMS`; the PyPI attestation (PEP 740) is present; a clean environment installs with `uv pip install vllm-boltccl==<version>` on Linux x86_64 and on macOS arm64 and passes the smoke check; only then may the README and the installation page present the PyPI command (the documentation consistency test keeps it marked as planned until the change is made on purpose).
+
+**Rollback.** Files on PyPI are immutable. A bad release is *yanked* (project page, Manage, Releases, Yank; pip and uv then skip it unless the version is pinned exactly) and fixed by a later version, exactly like a GitHub release; a deletion does not free the file name. Revoke the trusted publisher or disable the environment if the workflow itself is suspected.
