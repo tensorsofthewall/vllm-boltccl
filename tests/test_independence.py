@@ -52,7 +52,8 @@ def test_no_module_level_import_of_another_adapter():
 
 def test_pyproject_does_not_require_another_adapter():
     text = open(os.path.join(ROOT, "pyproject.toml")).read()
-    deps = re.search(r"^dependencies\s*=\s*\[(.*?)\]", text, re.S | re.M).group(1)
+    # dependencies are dynamic (setup.py derives the torch series); the extras are the only static lists
+    deps = text + open(os.path.join(ROOT, "setup.py")).read()
     for name in ("torch-boltccl", "torch_boltccl", "exo-boltccl", "exo_boltccl"):
         assert name not in deps, deps
 

@@ -1,6 +1,7 @@
 import importlib
 import os
 import sys
+import types
 
 import pytest
 
@@ -113,19 +114,34 @@ def test_native_registration_refuses_a_foreign_boltccl_backend(monkeypatch):
     monkeypatch.setenv("VLLM_BOLTCCL_PROCESS_GROUP", "native")
     with pytest.raises(RuntimeError, match="already registered"):
         _backend.register_backend()
-    monkeypatch.setenv("VLLM_BOLTCCL_PROCESS_GROUP", "torch-boltccl")  # deliberate use of the other provider: allowed
-    _backend.register_backend()
+    monkeypatch.setenv("VLLM_BOLTCCL_PROCESS_GROUP", "torch-boltccl")
+    monkeypatch.setenv("BOLTCCL_TRANSPORT", "tcp")
+    monkeypatch.setenv("TORCH_BOLTCCL_CORE", "tcp")
+    with pytest.raises(RuntimeError, match="not registered by the torch_boltccl package"):  # a foreign owner is refused in this mode too
+        _backend.register_backend()
+    record = types.SimpleNamespace(BACKEND_NAME="boltccl", _registered_here=True)  # what the real torch_boltccl package records
+    monkeypatch.setitem(sys.modules, "torch_boltccl", record)
+    _backend.register_backend()  # deliberate use of torch-boltccl's own backend: allowed
+    monkeypatch.setitem(sys.modules, "torch_boltccl", types.SimpleNamespace(BACKEND_NAME="boltccl", _registered_here=False))
+    with pytest.raises(RuntimeError, match="not registered by the torch_boltccl package"):
+        _backend.register_backend()
+    monkeypatch.delitem(sys.modules, "torch_boltccl")
     monkeypatch.setenv("VLLM_BOLTCCL_PROCESS_GROUP", "native")
     monkeypatch.setattr(_backend, "_registered_native", True)  # our own earlier registration: idempotent
     _backend.register_backend()
+    monkeypatch.setenv("VLLM_BOLTCCL_PROCESS_GROUP", "torch-boltccl")  # ... but it is not torch-boltccl's backend
+    with pytest.raises(RuntimeError, match="this package's native module"):
+        _backend.register_backend()
 
 
 _STUB_TORCH_BOLTCCL = '''\
-"""Stand-in for the torch-boltccl package: registers the c10d name on import, exactly like the real one does."""
+"""Stand-in for the torch-boltccl package: registers the c10d name on import and records that it did, exactly like the real one does."""
 import torch.distributed as dist
 
 print("stub torch_boltccl imported", flush=True)
+BACKEND_NAME = "boltccl"
 dist.Backend.register_backend("boltccl", lambda *a, **k: None, devices=["cpu"])
+_registered_here = True
 '''
 
 _REGISTER = '''\
