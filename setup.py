@@ -43,7 +43,9 @@ def check_compatibility(root, inc):
 def find_boltccl():
     root = os.environ.get("BOLTCCL_ROOT")
     if not root:
-        fail("BOLTCCL_ROOT is not set. Point it at an installed BoltCCL prefix, e.g.\n"
+        fail("BOLTCCL_ROOT is not set. This package is built against an installed BoltCCL and is supported as a prebuilt wheel only (Linux x86_64 manylinux with CUDA 13, "
+             "macOS arm64; CPython 3.12 and 3.13): if you are installing a source distribution because no wheel matched your platform or Python, that combination is not supported. "
+             "To build it yourself, point BOLTCCL_ROOT at an installed BoltCCL prefix, e.g.\n"
              "  BOLTCCL_ROOT=/path/to/boltccl-install uv pip install -e . --no-build-isolation")
     root = os.path.abspath(root)
     inc = os.path.join(root, "include")
@@ -195,4 +197,13 @@ def configure():
 sources = sorted(glob.glob(os.path.join("csrc", "*.cpp")))
 ext = CppExtension(name="vllm_boltccl._C", sources=sources, **({} if METADATA_ONLY else configure()))
 
-setup(ext_modules=[ext], cmdclass={"build_ext": BuildExtension})
+
+def _long_description():
+    sys.path.insert(0, HERE)
+    import _packaging_readme
+
+    version = re.search(r'__version__ = "([^"]+)"', open(os.path.join(HERE, "vllm_boltccl", "__init__.py")).read()).group(1)
+    return _packaging_readme.long_description(open(os.path.join(HERE, "README.md"), encoding="utf-8").read(), version, os.environ.get("VLLM_BOLTCCL_README_REF", ""))
+
+
+setup(ext_modules=[ext], cmdclass={"build_ext": BuildExtension}, long_description=_long_description(), long_description_content_type="text/markdown")

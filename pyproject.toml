@@ -6,20 +6,36 @@ build-backend = "setuptools.build_meta"
 name = "vllm-boltccl"
 version = "0.4.0"
 description = "Out-of-tree vLLM integration: vLLM device-group communication over BoltCCL through a bundled, private c10d backend; formerly vllm-tbccl"
-readme = "README.md"
+dynamic = ["readme"]  # the long description is the README with absolute links, produced by setup.py (_packaging_readme.py)
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 authors = [{ name = "Sandesh Bharadwaj" }]
 requires-python = ">=3.12,<3.14"  # CPython 3.12 and 3.13; the bundled native module is a per-minor extension (cp312 or cp313)
+keywords = ["vllm", "boltccl", "pytorch", "distributed", "pipeline-parallel", "thunderbolt"]
 classifiers = [
     "Development Status :: 3 - Alpha",
+    "Environment :: GPU :: NVIDIA CUDA",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: MacOS :: MacOS X",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: C++",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
-# The bundled native module is tied to one torch minor series (checked at import); vllm pins its own torch.
-dependencies = ["torch>=2.13,<2.14", "vllm"]
+# The bundled native module is tied to one torch minor series (checked at import). The adapter is validated with exactly one vLLM (platform.SUPPORTED_VLLM, recorded in
+# compatibility.json; another version only warns at run time), so the dependency names it: a bare "vllm" would install the newest vLLM on PyPI, which is not validated.
+# vLLM 0.31.0 pins torch 2.13.0, which satisfies the torch range. vLLM publishes no macOS wheel on PyPI, so the pin applies to Linux only; on a Mac vLLM comes from its own
+# macOS wheel (or the vllm-metal installer), see the installation guide.
+dependencies = ["torch>=2.13,<2.14", "vllm==0.31.0; sys_platform == 'linux'"]
 
 [project.urls]
-Documentation = "https://vllm-boltccl.tensorsofthewall.com/"
+Homepage = "https://boltccl.tensorsofthewall.com/projects/vllm/en/latest/"
+Documentation = "https://boltccl.tensorsofthewall.com/projects/vllm/en/latest/"
+Changelog = "https://github.com/tensorsofthewall/vllm-boltccl/blob/main/CHANGELOG.md"
 Repository = "https://github.com/tensorsofthewall/vllm-boltccl"
 Issues = "https://github.com/tensorsofthewall/vllm-boltccl/issues"
 

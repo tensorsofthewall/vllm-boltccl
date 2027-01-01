@@ -1,4 +1,4 @@
-include LICENSE README.md CHANGELOG.md compatibility.json setup.py
+include _packaging_readme.py LICENSE README.md CHANGELOG.md compatibility.json setup.py
 graft csrc
 graft vllm_boltccl/patches
 global-exclude *.so *.pyc *.o __pycache__

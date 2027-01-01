@@ -34,6 +34,10 @@ import re as _re
 patch_head = patch.read_text().split("\n", 1)[0]
 checks["frameworks.vllm_metal.fork_revision matches the reference patch"] = (metal["fork_revision"], patch_head.split()[1] if patch_head.startswith("From ") else None)
 checks["python.validated is covered by python.requires"] = (True, all(v in ("3.12", "3.13") for v in manifest["python"]["validated"]) and ">=3.12,<3.14" == manifest["python"]["requires"])
+# The vLLM dependency names exactly the supported vLLM (Linux; vLLM has no macOS wheel on PyPI); a bare or ranged requirement would install an unvalidated newest version.
+vllm_reqs = re.findall(r'"vllm([^"]*)"', re.search(r"^dependencies\s*=\s*\[(.*?)\]", pyproject, re.S | re.M).group(1))
+checks["pyproject vllm dependency pins the supported vLLM on Linux"] = (
+    tuple(f"=={v}; sys_platform == 'linux'" for v in manifest["frameworks"]["vllm"]["supported"]), tuple(vllm_reqs))
 bad = [k for k, (declared, actual) in checks.items() if declared != actual]
 for k in bad:
     print(f"MISMATCH {k}: manifest {checks[k][0]!r}, sources {checks[k][1]!r}")

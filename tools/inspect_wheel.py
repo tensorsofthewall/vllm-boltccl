@@ -63,7 +63,7 @@ def inspect_sdist(path, problems, report):
     top = names[0].split("/")[0] if names else ""
     prefix = "vllm_boltccl-" if top.startswith("vllm_boltccl-") else "vllm_boltccl-"
     version = top[len(prefix):] if top.startswith(prefix) else None
-    for m in ["PKG-INFO", "LICENSE", "pyproject.toml", "README.md", "setup.py", "compatibility.json", "csrc/bindings.cpp", "csrc/process_group.cpp"] + REQUIRED:
+    for m in ["PKG-INFO", "LICENSE", "pyproject.toml", "README.md", "setup.py", "compatibility.json", "csrc/bindings.cpp", "csrc/process_group.cpp", "_packaging_readme.py"] + REQUIRED:
         if f"{top}/{m}" not in names:
             problems.append(f"missing {m}")
     pkg = t.extractfile(f"{top}/PKG-INFO").read().decode() if f"{top}/PKG-INFO" in names else ""
@@ -118,8 +118,17 @@ def main():
     report["requires_python"] = (re.search(r"^Requires-Python: (.+)$", text, re.M) or [None, None])[1]
     if not any(r.startswith("torch<2.14") or r.startswith("torch>=2.13") for r in report["requires_dist"]):
         problems.append(f"metadata does not pin the torch series: {report['requires_dist']}")
-    if not any(r.split(";")[0].strip().split(" ")[0] == "vllm" for r in report["requires_dist"]):
-        problems.append(f"metadata does not require vllm: {report['requires_dist']}")
+    if not any(r.replace(" ", "") == "vllm==0.31.0;sys_platform==\"linux\"" for r in report["requires_dist"]):
+        problems.append(f"metadata does not pin vllm==0.31.0 for Linux (the validated vLLM; none on macOS, where vLLM is not on PyPI): {report['requires_dist']}")
+    # PyPI-ready long description: markdown, and no relative link or image (they do not resolve outside the repository)
+    if "Description-Content-Type: text/markdown" not in text:
+        problems.append("the metadata does not declare a text/markdown long description")
+    body = text.split("\n\n", 1)[1] if "\n\n" in text else ""
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    import _packaging_readme
+
+    if not body.strip() or _packaging_readme.relative_targets(body):
+        problems.append(f"the long description is empty or has relative links: {_packaging_readme.relative_targets(body)[:5]}")
     # standalone: no adapter is infrastructure for another
     for r in report["requires_dist"]:
         if any(a in r.lower().replace("_", "-") for a in ("torch-boltccl", "exo-boltccl")):
