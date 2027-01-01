@@ -61,7 +61,8 @@ def inspect_sdist(path, problems, report):
     names = [m.name for m in t.getmembers() if m.isfile()]
     report["members"] = names
     top = names[0].split("/")[0] if names else ""
-    version = top[len("vllm_tbccl-"):] if top.startswith("vllm_tbccl-") else None
+    prefix = "vllm_boltccl-" if top.startswith("vllm_boltccl-") else "vllm_tbccl-"
+    version = top[len(prefix):] if top.startswith(prefix) else None
     for m in ["PKG-INFO", "LICENSE", "pyproject.toml", "README.md", "setup.py", "compatibility.json", "csrc/bindings.cpp", "csrc/process_group.cpp"] + REQUIRED:
         if f"{top}/{m}" not in names:
             problems.append(f"missing {m}")
