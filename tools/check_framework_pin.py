@@ -40,9 +40,9 @@ def normalize_diff(text):
 def check_offline(manifest, root, rep):
     fw = manifest.get("frameworks", {})
     vllm, metal = fw.get("vllm", {}), fw.get("vllm_metal", {})
-    supported = vllm.get("supported")
+    supported = vllm.get("validated")
     if not isinstance(supported, list) or not supported or not all(mc.split_version(v) and not mc.split_version(v)[3] for v in supported):
-        rep.add(mc.INTEGRITY, f"frameworks.vllm.supported {supported!r} must be a list of stable versions")
+        rep.add(mc.INTEGRITY, f"frameworks.vllm.validated {supported!r} must be a list of stable versions")
     for key in ("fork", "fork_tag", "fork_revision", "revision", "transport_patch", "transport_patch_sha256"):
         if not metal.get(key):
             rep.add(mc.INTEGRITY, f"frameworks.vllm_metal.{key} is missing")
