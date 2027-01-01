@@ -1,4 +1,5 @@
 import importlib
+import os
 import sys
 
 import pytest
@@ -117,3 +118,56 @@ def test_native_registration_refuses_a_foreign_boltccl_backend(monkeypatch):
     monkeypatch.setenv("VLLM_BOLTCCL_PROCESS_GROUP", "native")
     monkeypatch.setattr(_backend, "_registered_native", True)  # our own earlier registration: idempotent
     _backend.register_backend()
+
+
+_STUB_TORCH_BOLTCCL = '''\
+"""Stand-in for the torch-boltccl package: registers the c10d name on import, exactly like the real one does."""
+import torch.distributed as dist
+
+print("stub torch_boltccl imported", flush=True)
+dist.Backend.register_backend("boltccl", lambda *a, **k: None, devices=["cpu"])
+'''
+
+_REGISTER = '''\
+import sys
+import torch.distributed as dist
+from vllm_boltccl import _backend
+if sys.argv[1] == "stub-first":
+    import torch_boltccl  # a foreign provider owns the name before vllm-boltccl looks
+try:
+    _backend.register_backend()
+except RuntimeError as e:
+    assert "already registered" in str(e), e
+    print("REFUSED")
+else:
+    print("OK", "boltccl" in dist.Backend.backend_list, _backend._registered_native)
+'''
+
+
+def _run_registration(tmp_path, mode, order):
+    import subprocess
+
+    stub = tmp_path / "stub"
+    stub.mkdir(exist_ok=True)
+    (stub / "torch_boltccl.py").write_text(_STUB_TORCH_BOLTCCL)
+    pythonpath = os.pathsep.join(p for p in (str(stub), os.environ.get("PYTHONPATH", "")) if p)
+    env = dict(os.environ, PYTHONPATH=pythonpath, VLLM_BOLTCCL_PROCESS_GROUP=mode)
+    return subprocess.run([sys.executable, "-I", "-c", "import sys, os; sys.path[:0] = os.environ['PYTHONPATH'].split(os.pathsep)\n" + _REGISTER, order],
+                          env=env, capture_output=True, text=True, timeout=300)
+
+
+def test_torch_boltccl_mode_imports_the_stub_first_and_uses_its_backend(tmp_path):
+    """Compatibility mode: vllm-boltccl imports torch_boltccl ITSELF, before anything else registers the name, so the other package's own guard passes; it never loads its own native module."""
+    r = _run_registration(tmp_path, "torch-boltccl", "nothing-first")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "stub torch_boltccl imported" in r.stdout and "OK True False" in r.stdout, r.stdout
+
+
+def test_torch_boltccl_mode_uses_a_backend_the_other_package_registered_first(tmp_path):
+    r = _run_registration(tmp_path, "torch-boltccl", "stub-first")
+    assert r.returncode == 0 and "OK True False" in r.stdout, r.stdout + r.stderr
+
+
+def test_native_mode_refuses_a_backend_the_other_package_registered_first(tmp_path):
+    r = _run_registration(tmp_path, "native", "stub-first")
+    assert r.returncode == 0 and "REFUSED" in r.stdout, r.stdout + r.stderr
