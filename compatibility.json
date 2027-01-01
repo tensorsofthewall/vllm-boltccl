@@ -154,13 +154,28 @@
   "binary": {
     "primary_torch_series": "2.14",
     "primary_distribution": "PyPI (one wheel per platform and CPython: torch>=2.14,<2.15, the series vLLM 0.36.0 pins)",
-    "other_torch_series": "GitHub release wheels with a local version segment (for example 0.4.0+torch2.13, requires torch>=2.13,<2.14), or a source build against the installed torch without replacing it",
+    "other_torch_series": "GitHub release wheels with a local version segment (for example 0.4.0+torch2.13, requires torch>=2.13,<2.14), shipped inside the ZIP archives of secondary_wheel_archives, or a source build against the installed torch without replacing it",
     "note": "The extension links torch's C++ ABI, which is only stable within one minor series; it refuses to load against another series before it is imported."
   },
-  "other_torch_series_assets": [
-    "vllm_boltccl-{version}+torch2.13-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
-    "vllm_boltccl-{version}+torch2.13-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
-    "vllm_boltccl-{version}+torch2.13-cp312-cp312-macosx_14_0_arm64.whl",
-    "vllm_boltccl-{version}+torch2.13-cp313-cp313-macosx_14_0_arm64.whl"
-  ]
+  "secondary_wheel_archives": [
+    {
+      "name": "vllm-boltccl-{version}-torch2.13-linux-x86_64-wheels.zip",
+      "torch_series": "2.13",
+      "platform": "linux-x86_64",
+      "wheels": [
+        "vllm_boltccl-{version}+torch2.13-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+        "vllm_boltccl-{version}+torch2.13-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"
+      ]
+    },
+    {
+      "name": "vllm-boltccl-{version}-torch2.13-macos-arm64-wheels.zip",
+      "torch_series": "2.13",
+      "platform": "macos-arm64",
+      "wheels": [
+        "vllm_boltccl-{version}+torch2.13-cp312-cp312-macosx_14_0_arm64.whl",
+        "vllm_boltccl-{version}+torch2.13-cp313-cp313-macosx_14_0_arm64.whl"
+      ]
+    }
+  ],
+  "secondary_wheel_archives_note": "GitHub normalizes release-asset file names, and the local version segment of these wheels contains '+'. They are therefore attached only inside the neutrally named ZIP archives above (names limited to [A-Za-z0-9._-]); the inner wheels keep their exact names, are stored without directories, and are never uploaded to PyPI. The SHA-256 of each archive is in SHA256SUMS; the SHA-256 of each inner wheel is build output, recorded in the archive's SPDX SBOM (one package per wheel) and printed by tools/make_wheel_archive.py verify. The archives are verified against the names GitHub reports after upload at publication time (RELEASE.md)."
 }

@@ -92,8 +92,8 @@ def problems(root=ROOT):
             out.append(f"the README links to {t}, which does not exist")
 
     # release assets and versions
-    templates = compat.get("release_assets", []) + compat.get("other_torch_series_assets", [])  # wheels for another torch series are GitHub-release assets too
-    allowed = [re.compile("^" + re.escape(t).replace(r"\{version\}", re.escape(version)) + "$") for t in templates]
+    templates = compat.get("release_assets", []) + [a["name"] for a in compat.get("secondary_wheel_archives", [])] + [w for a in compat.get("secondary_wheel_archives", []) for w in a["wheels"]]  # archives of other-series wheels are GitHub-release assets; the wheel names inside are valid after unzip
+    allowed = [re.compile("^" + re.escape(t).replace(r"\{version\}", re.escape(version)) + "$") for t in templates + ["SHA256SUMS"]]  # the checksum file is a release asset too
     own = re.escape(f"github.com/tensorsofthewall/{project}/releases/download/v")
     for v in sorted(set(re.findall(rf"{own}(\d+\.\d+\.\d+(?:rc\d+)?)", text))):
         if v != version:

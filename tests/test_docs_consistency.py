@@ -82,12 +82,16 @@ def test_documented_wheel_urls_name_the_current_release():
     version = manifest["package"]["development_version"]
     for name in (("README.md",), ("docs", "getting-started", "install.md")):
         text = _read(*name)
-        urls = re.findall(r"https://github\.com/tensorsofthewall/vllm-boltccl/releases/download/\S+?\.whl", text)
+        urls = re.findall(r"https://github\.com/tensorsofthewall/vllm-boltccl/releases/download/\S+?\.zip", text)
         assert urls, name
-        for url in urls:
-            assert re.search(rf"/download/v{re.escape(version)}/vllm_boltccl-{re.escape(version)}(?:%2Btorch\d+\.\d+)?-cp312-cp312-", url), url
-        assert any("manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl" in u for u in urls)
-        assert any("macosx_14_0_arm64.whl" in u for u in urls)
+        archives = {z["name"].format(version=version) for z in manifest["secondary_wheel_archives"]}
+        for url in urls:  # the secondary wheels are downloaded as their ZIP archive (GitHub normalizes '+' in asset names), never as a loose +torch wheel
+            assert url.rsplit("/", 1)[1] in archives and f"/download/v{version}/" in url, url
+        assert any("linux-x86_64" in u for u in urls) and any("macos-arm64" in u for u in urls)
+        assert not re.search(r"releases/download/\S*%2Btorch|releases/download/\S*\+torch", text), "a loose +torch wheel URL is documented"
+        for z in manifest["secondary_wheel_archives"]:  # the wheel names that are installed after unzip are the manifest's
+            inner = [w.format(version=version) for w in z["wheels"] if "cp312" in w]
+            assert any(i in text for i in inner), (name, inner)
 
 
 def test_install_commands_name_the_environment_and_pin_the_fork():

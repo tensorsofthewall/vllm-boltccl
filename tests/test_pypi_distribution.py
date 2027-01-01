@@ -104,12 +104,12 @@ def test_staging_accepts_exactly_the_manifest_wheels_and_never_stages_the_sdist(
     assert sorted(os.listdir(tmp_path / "dist")) == sorted(staged)  # the sdist in the assets was not copied
 
 
-def test_wheels_for_another_torch_series_are_release_assets_but_never_staged_for_pypi(tmp_path):
-    other = [a.format(version="0.4.0") for a in MANIFEST["other_torch_series_assets"]]
-    assert all("+torch2.13-" in a for a in other)
-    staged = _stage(tmp_path, _release_names() + other)
-    assert staged == sorted(staged) and not any("+" in w for w in staged) and len(staged) == 4
-    assert not any("+" in n for n in os.listdir(tmp_path / "dist"))
+def test_zip_archives_of_other_series_wheels_are_release_assets_but_never_staged_for_pypi(tmp_path):
+    zips = [a["name"].format(version="0.4.0") for a in MANIFEST["secondary_wheel_archives"]]
+    assert zips and all(z.endswith(".zip") and "+" not in z for z in zips)
+    staged = _stage(tmp_path, _release_names() + zips)
+    assert len(staged) == 4 and all(w.endswith(".whl") and "+" not in w for w in staged)
+    assert sorted(os.listdir(tmp_path / "dist")) == sorted(staged)  # no archive and no local version in the upload directory
 
 
 @pytest.mark.parametrize("case", ["no-sums", "tampered", "linux_tag", "missing-wheel", "extra-wheel", "wrong-tag", "not-a-tag"])

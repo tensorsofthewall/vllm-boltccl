@@ -13,6 +13,8 @@ INTEGRITY FAILURE; an unreachable GitHub is a WARNING. Nothing is created, chang
 """
 import argparse
 import hashlib
+import json
+import re
 import shutil
 import subprocess
 import sys
@@ -24,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import maint_common as mc  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-ARTIFACT_SUFFIXES = (".whl", ".tar.gz")
+ARTIFACT_SUFFIXES = (".whl", ".tar.gz", ".zip")
 
 
 def parse_sums(text):
@@ -44,7 +46,11 @@ def check_assets(release, templates, version, rep):
     assets = {a["name"]: a for a in release.get("assets", [])}
     for name in expected_names(templates, version):
         if name not in assets:
-            rep.add(mc.SURFACE, f"artifact {name} is not attached")
+            renamed = [n for n in assets if n == re.sub(r"[^A-Za-z0-9._-]", ".", name) or n == name.replace("+", ".")]
+            if renamed:
+                rep.add(mc.SURFACE, f"artifact {name} was renamed by GitHub to {renamed[0]}: the attached names must equal the manifest exactly")
+            else:
+                rep.add(mc.SURFACE, f"artifact {name} is not attached")
             continue
         if not assets[name].get("size"):
             rep.add(mc.SURFACE, f"artifact {name} is empty")
@@ -52,9 +58,13 @@ def check_assets(release, templates, version, rep):
             rep.add(mc.SURFACE, f"SBOM {name}.spdx.json is not attached")
     if "SHA256SUMS" not in assets:
         rep.add(mc.SURFACE, "SHA256SUMS is not attached")
-    extra = [n for n in assets if n.endswith(ARTIFACT_SUFFIXES) and n not in expected_names(templates, version)]
+    expected = set(expected_names(templates, version))
+    extra = [n for n in assets if n.endswith(ARTIFACT_SUFFIXES) and n not in expected]
     for n in extra:
-        rep.add(mc.WARNING, f"unexpected artifact {n} (not in release_assets)")
+        rep.add(mc.SURFACE, f"unexpected artifact {n} (not in the manifest's release_assets or secondary_wheel_archives)")
+    for n in assets:
+        if n.endswith(".spdx.json") and n[: -len(".spdx.json")] not in expected:
+            rep.add(mc.SURFACE, f"SBOM {n} describes no expected artifact")
     return assets
 
 
@@ -131,6 +141,8 @@ def main():
     ap.add_argument("--download", action="store_true")
     ap.add_argument("--dir", help="download directory (default: a temporary directory)")
     ap.add_argument("--local-dir")
+    ap.add_argument("--assets-json", help="the output of `gh release view TAG --json assets` (with --sums-file): compare the asset names GitHub ACTUALLY reports with the manifest, offline")
+    ap.add_argument("--sums-file", help="the SHA256SUMS file of the release (with --assets-json)")
     ap.add_argument("--root", default=str(ROOT))
     args = ap.parse_args()
     manifest = mc.load_json(Path(args.root) / "compatibility.json")
@@ -139,10 +151,17 @@ def main():
     tag = args.tag or f"v{version}"
     version = tag[1:]
     repo = args.repo or f"tensorsofthewall/{manifest['project']}"
-    templates = (manifest.get("release_assets") or []) + (manifest.get("other_torch_series_assets") or [])  # GitHub-release-only wheels included
+    templates = (manifest.get("release_assets") or []) + [a["name"] for a in manifest.get("secondary_wheel_archives", [])]  # GitHub-release-only wheel archives included
     rep = mc.Report(f"public release {repo} {tag}")
     if not templates:
         rep.add(mc.ERROR, "compatibility.json has no release_assets")
+        return rep.finish()
+    if args.assets_json:
+        rep.title = f"asset names reported by GitHub for {tag}"
+        assets = check_assets(json.load(open(args.assets_json)), templates, version, rep)
+        if args.sums_file:
+            sums = parse_sums(Path(args.sums_file).read_text())
+            check_sums_against_digests(sums, assets, templates, version, rep)
         return rep.finish()
     if args.local_dir:
         rep.title = f"built artifacts in {Path(args.local_dir).name} for {tag}"

@@ -54,6 +54,20 @@ def read_metadata(path):
         z = zipfile.ZipFile(path)
         meta = z.read(next(n for n in z.namelist() if n.endswith(".dist-info/METADATA"))).decode()
         kind = "wheel"
+    elif path.endswith(".zip"):  # a neutrally named archive of wheels (secondary torch series): described by its first wheel, inner wheels recorded with their digests
+        z = zipfile.ZipFile(path)
+        wheels = sorted(z.namelist())
+        if not wheels or not all(n.endswith(".whl") and "/" not in n for n in wheels):
+            sys.exit(f"{path}: a wheel archive must hold only wheels at its top level")
+        inner = {n: hashlib.sha256(z.read(n)).hexdigest() for n in wheels}
+        iz = zipfile.ZipFile(io.BytesIO(z.read(wheels[0])))
+        meta = iz.read(next(n for n in iz.namelist() if n.endswith(".dist-info/METADATA"))).decode()
+        versions = {re.search(r"^Version: (.+)$", zipfile.ZipFile(io.BytesIO(z.read(n))).read(next(m for m in zipfile.ZipFile(io.BytesIO(z.read(n))).namelist() if m.endswith(".dist-info/METADATA"))).decode(), re.M).group(1) for n in wheels}
+        if len(versions) != 1:
+            sys.exit(f"{path}: the wheels have different versions {sorted(versions)}")
+        get = lambda k: (re.search(rf"^{k}: (.+)$", meta, re.M) or [None, None])[1]
+        requires = [r for r in re.findall(r"^Requires-Dist: (.+)$", meta, re.M) if "extra ==" not in r]
+        return "wheel-archive", get("Name"), get("Version"), get("License-Expression") or get("License"), requires, {"wheels": inner}
     elif path.endswith(".tar.gz") and os.path.basename(path).startswith("boltccl-"):
         t = tarfile.open(path)
         info = json.load(t.extractfile(next(m for m in t.getmembers() if m.name.endswith("share/boltccl/BUILDINFO.json"))))
@@ -82,9 +96,16 @@ def cmd_sbom(args):
     main = {
         "SPDXID": "SPDXRef-Package-main", "name": name, "versionInfo": version, "supplier": "NOASSERTION", "downloadLocation": "NOASSERTION", "filesAnalyzed": False,
         "checksums": [{"algorithm": "SHA256", "checksumValue": digest}], "licenseConcluded": lic or "NOASSERTION", "licenseDeclared": lic or "NOASSERTION",
-        "copyrightText": "NOASSERTION", "homepage": args.homepage or "NOASSERTION", "primaryPackagePurpose": "ARCHIVE" if kind != "wheel" else "LIBRARY",
+        "copyrightText": "NOASSERTION", "homepage": args.homepage or "NOASSERTION", "primaryPackagePurpose": "ARCHIVE" if kind not in ("wheel",) else "LIBRARY",
         "sourceInfo": f"{kind} {base} built from {args.repo}@{args.commit}", "comment": f"artifact file name: {base}",
     }
+    if kind == "wheel-archive":
+        for wn, wd in sorted(info["wheels"].items()):
+            wp = {"SPDXID": spdx_id("Package-wheel-" + wn), "name": wn, "versionInfo": version, "supplier": "NOASSERTION", "downloadLocation": "NOASSERTION", "filesAnalyzed": False,
+                  "checksums": [{"algorithm": "SHA256", "checksumValue": wd}], "licenseConcluded": lic or "NOASSERTION", "licenseDeclared": lic or "NOASSERTION",
+                  "copyrightText": "NOASSERTION", "primaryPackagePurpose": "LIBRARY", "comment": "wheel stored in the archive under this exact file name"}
+            pkgs.append(wp)
+            rels.append({"spdxElementId": "SPDXRef-Package-main", "relationshipType": "CONTAINS", "relatedSpdxElement": wp["SPDXID"]})
     if kind in ("wheel", "sdist"):
         main["externalRefs"] = [{"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": f"pkg:pypi/{name.lower().replace('_', '-')}@{version}"}]
     pkgs.append(main)
@@ -132,7 +153,7 @@ def cmd_check_sbom(args):
     doc = json.load(open(args.sbom))
     problems = []
     digest = sha256_file(args.artifact)
-    kind, name, version, lic, requires, _ = read_metadata(args.artifact)
+    kind, name, version, lic, requires, info = read_metadata(args.artifact)
     main = next((p for p in doc.get("packages", []) if p.get("SPDXID") == "SPDXRef-Package-main"), None)
     if doc.get("spdxVersion") != "SPDX-2.3":
         problems.append("not an SPDX 2.3 document")
@@ -145,6 +166,10 @@ def cmd_check_sbom(args):
             problems.append("the artifact SHA-256 is not recorded")
         if main.get("licenseDeclared") in (None, "NOASSERTION"):
             problems.append("no declared licence")
+    if kind == "wheel-archive":
+        recorded = {p.get("name"): p.get("checksums", [{}])[0].get("checksumValue") for p in doc.get("packages", []) if p.get("SPDXID", "").startswith("SPDXRef-Package-wheel-")}
+        if recorded != info["wheels"]:
+            problems.append("the inner wheels and their SHA-256 in the SBOM differ from the archive")
     if not any(r.get("relationshipType") == "DESCRIBES" for r in doc.get("relationships", [])):
         problems.append("no DESCRIBES relationship")
     deps = {p["name"] for p in doc.get("packages", []) if p.get("SPDXID", "").startswith("SPDXRef-Package-dep-")}

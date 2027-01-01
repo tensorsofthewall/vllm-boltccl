@@ -2,7 +2,7 @@ name: publish-pypi
 
 # Publishes the EXACT wheels of an existing GitHub release to PyPI (or TestPyPI) with Trusted Publishing (OIDC: no API token exists or is needed). Nothing is rebuilt: the
 # wheels are downloaded from the release of the given tag, checked against the release's SHA256SUMS, their GitHub build attestations and the manifest, and uploaded as they are.
-# No source distribution is uploaded (vllm-boltccl builds only against an installed BoltCCL) and no linux_x86_64-tagged wheel can pass the staging step.
+# The ZIP archives of the secondary-torch-series wheels (+torchX.Y) are GitHub-release assets only: they are not downloaded here (the pattern is *.whl) and the staging step refuses a loose local-version wheel. No source distribution is uploaded (vllm-boltccl builds only against an installed BoltCCL) and no linux_x86_64-tagged wheel can pass the staging step.
 # Manual only: never on a pull request or a push, and the upload job waits for the approval configured on its GitHub environment. The maintainer steps (one-time publisher
 # setup, verification, rollback) are in RELEASE.md. Until the publishers are registered on PyPI this workflow cannot upload anything.
 on:
