@@ -48,10 +48,13 @@
         },
         "cuda-metal-thunderbolt": {
           "0.31.0": "validated (V1 runner, vllm-metal 0.31.0 fork tag v0.31.0-tbccl1)",
+          "0.32.0": "unvalidated compatibility candidate, NOT a supported configuration: source audit found the V1 model runner, its selection flag, sync_and_gather_intermediate_tensors and the tensor-dict paths retained; not run; vllm-metal 0.32.0 has the bridge at vllm_metal.tensor_bridge (handled)",
+          "0.33.0": "unvalidated compatibility candidate, NOT a supported configuration: same audit result as 0.32.0; not run",
+          ">=0.34.0": "currently incompatible with this integration: vLLM 0.34.0 removed Model Runner V1 (upstream PR #63373), so the row-order hook points do not exist; refused at start-up by capability detection (not a limit of heterogeneous pipelines)",
           "0.36.0": "currently incompatible with this integration (not a limit of heterogeneous pipelines): vLLM 0.36 has only the V2 model runner, whose pipeline protocol has every rank take part in a sampled-token broadcast that the vllm-metal integration does not implement yet; refused at start-up by capability detection. Newer-runner integration is recorded as follow-up work"
         }
       },
-      "note": "Runtime validation and source audit are different claims. Only versions in 'validated' have been run. 'source_audited' versions were read against the interfaces vllm-boltccl uses (docs/reference/framework-compatibility.md): that is API compatibility from reading, not runtime validation. 'best_effort_range' is the declared range of the packaging and the start-up note; versions inside it that are in neither list (0.32 to 0.35) were not run and were not audited individually, and similar interfaces at the endpoints do not establish them. An untested version is not treated as incompatible: the mandatory interfaces are checked by capability detection (vllm_boltccl/_vllm_compat.py) and a missing one is a hard error.",
+      "note": "Runtime validation and source audit are different claims. Only versions in 'validated' have been run. 'source_audited' versions were read against the interfaces vllm-boltccl uses (docs/reference/framework-compatibility.md): that is API compatibility from reading, not runtime validation. 'best_effort_range' is the declared range of the packaging and the start-up note; versions inside it that are in neither list (0.32 to 0.35) were not run; for the CUDA-and-Metal path only, a separate source audit classifies 0.32 and 0.33 as unvalidated compatibility candidates and 0.34 and later as incompatible (see pairings), and it does not establish anything for CUDA-CPU or CUDA-CUDA. An untested version is not treated as incompatible: the mandatory interfaces are checked by capability detection (vllm_boltccl/_vllm_compat.py) and a missing one is a hard error.",
       "engine_extra_note": "the upper bound <0.37 only stops a resolver from choosing a version above the newest one that was audited (0.36.x); it is a packaging guard, not validation"
     },
     "torch": {
@@ -81,7 +84,8 @@
           "status": "local and unpublished: the patch applies cleanly to the upstream tag; no fork tag exists (v0.36.0.post1-boltccl1 is only proposed); not run on a Mac",
           "cuda_pairing": "none: a Metal stage cannot be paired with vLLM 0.36.0 CUDA or CPU stages (see frameworks.vllm.pairings)"
         }
-      ]
+      ],
+      "tensor_bridge": "vllm_metal.pytorch_backend.tensor_bridge up to 0.31.0; vllm_metal.tensor_bridge from 0.32.0; the implementation is byte-identical through 0.36.0 (source audit); the transport tries both locations"
     },
     "mlx": {
       "validated": "0.32.1"

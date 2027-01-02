@@ -197,7 +197,7 @@ def import_vllm_symbols(module: str, *names):
 
 def row_order_hooks_missing(runner) -> list:
     """What the Metal row-order protocol needs from the model runner: a ``sync_and_gather_intermediate_tensors`` to wrap and a persistent
-    ``input_batch`` with ``req_ids`` and ``num_reqs`` (the V1 runner). The V2 runner of vLLM 0.36 and later has neither."""
+    ``input_batch`` with ``req_ids`` and ``num_reqs`` (the V1 runner). The V2 runner of vLLM 0.34 and later has neither."""
     missing = []
     if not callable(getattr(runner, "sync_and_gather_intermediate_tensors", None)):
         missing.append("model_runner.sync_and_gather_intermediate_tensors")
@@ -213,8 +213,8 @@ def require_row_order_hooks(runner) -> None:
     if missing:
         raise VllmCapabilityError(
             f"vllm-boltccl: a CUDA or CPU stage paired with a Metal (vllm-metal) stage needs vLLM's V1 model runner, and this vLLM ({installed_version()}) "
-            f"does not provide: {', '.join(missing)}. CUDA-Metal pipeline parallelism is currently incompatible with this integration on vLLM 0.36 and later: "
-            "vLLM removed the V1 runner, and its V2 runner expects every pipeline rank to take part in a sampled-token broadcast that the vllm-metal "
+            f"does not provide: {', '.join(missing)}. CUDA-Metal pipeline parallelism is currently incompatible with this integration on vLLM 0.34 and later: "
+            "vLLM removed the V1 runner in 0.34 (upstream PR #63373), and its V2 runner expects every pipeline rank to take part in a sampled-token broadcast that the vllm-metal "
             "integration does not implement yet (it needs integration work, it is not a limit of heterogeneous pipelines). Use vLLM 0.31.0 with VLLM_USE_V2_MODEL_RUNNER=0 on both hosts for the CUDA/CPU and Metal "
             f"pairing (see {DOCS}); a CUDA-CUDA or CUDA-CPU pipeline does not need this.")
 

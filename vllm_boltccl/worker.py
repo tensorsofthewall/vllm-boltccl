@@ -50,7 +50,7 @@ class _HeteroLayouts:
         return self._boltccl_peer
 
     def _require_metal_peer_support(self) -> None:
-        """A Metal peer needs the V1 model runner's hook points (roworder.py). vLLM without them (0.36 and later: V2 runner only) cannot carry that pairing:
+        """A Metal peer needs the V1 model runner's hook points (roworder.py). vLLM without them (0.34 and later: V2 runner only) cannot carry that pairing:
         refuse with the missing capability instead of failing on the first request or hanging in a collective the Metal stage never enters."""
         if self._pipeline_peer_kind() == "metal" and getattr(self, "model_runner", None) is not None:
             compat.require_row_order_hooks(self.model_runner)
