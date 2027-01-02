@@ -38,9 +38,16 @@ def test_the_engine_core_assertion_is_what_the_restriction_resolves():
     from vllm.config import VllmConfig
     from vllm.v1.attention.backends.utils import resolve_kv_cache_layout
 
+    import vllm
+
     cfg = VllmConfig()
-    with pytest.raises(AssertionError, match="disagree"):
-        resolve_kv_cache_layout(cfg, [DEFAULT, ["LBHNC"]], None)
+    if tuple(int(x) for x in vllm.__version__.split(".")[:2]) < (0, 36):
+        # 0.31: the engine core asserts that every worker reports the same list.
+        with pytest.raises(AssertionError, match="disagree"):
+            resolve_kv_cache_layout(cfg, [DEFAULT, ["LBHNC"]], None)
+    else:
+        # 0.36 merges the lists itself (the layouts every worker supports); the restriction stays harmless and gives the same layout.
+        assert resolve_kv_cache_layout(cfg, [DEFAULT, ["LBHNC"]], None).name == "LBHNC"
     cuda, cpu = restrict_layouts(DEFAULT, "cpu", "cuda"), ["LBHNC"]
     assert cuda == cpu
     assert resolve_kv_cache_layout(VllmConfig(), [cuda, cpu], None).name == "LBHNC"
