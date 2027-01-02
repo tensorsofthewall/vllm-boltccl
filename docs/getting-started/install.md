@@ -121,9 +121,9 @@ macOS asks, the first time a new Python interpreter listens on the network, whet
 |---|---|---|
 | Tested (run) | 0.31.0 | 2.13.0 |
 | Supported prebuilt binary | PyPI wheel for the PyTorch 2.14 series (the series vLLM 0.36.0 pins); GitHub-release wheels with the local version `+torch2.13` for the 2.13 series, inside ZIP archives (download, verify, unzip, install). A wheel refuses any other series before it is loaded. Not yet built or published | the same |
-| Source-audited (read, not run) | 0.36.0 (CUDA-CUDA and CUDA-CPU; CUDA-Metal is currently incompatible with this integration on 0.36.0) | 2.14 |
+| Source-audited (read, not run) | 0.36.0 (CUDA-CUDA and CUDA-CPU; CUDA-Metal is currently incompatible with this integration on 0.34 and later, including 0.36.0) | 2.14 |
 | Source-build / best effort | the declared best-effort range `>=0.31.0,<0.37.0`: versions in it that are neither validated nor audited (0.32 to 0.35) were not run and are not established by the endpoints; interfaces are checked when the platform starts | any series you build against (see below), untested beyond the above |
-| Currently incompatible | no vLLM version as such; CUDA-Metal pipelines on vLLM 0.36.0 (the Metal route is built on the V1 model runner, which vLLM 0.36 removed; refused at start-up) | a wheel against another series than it was built for |
+| Currently incompatible | no vLLM version as such; CUDA-Metal pipelines on vLLM 0.34 and later, including 0.36.0 (the Metal route is built on the V1 model runner, which vLLM removed in 0.34; refused at start-up) | a wheel against another series than it was built for |
 | Best effort | any other vLLM: used when the required interfaces are present, with one informative note (not a validation) | |
 
 The validated CUDA-Metal route is vLLM 0.31.0 with PyTorch 2.13 and the vllm-metal fork tag `v0.31.0-tbccl1`; its wheels are the `+torch2.13` ones, taken out of the ZIP archive as in the commands above. Versions are *validated* or *recommended*, not *required*: vllm-boltccl does not pin vLLM, and it never changes the vLLM or PyTorch that is installed. The details and the interface table are in [framework compatibility](../reference/framework-compatibility.md); the exact reference environments are in [reference environments](../reference/reference-environments.md).
