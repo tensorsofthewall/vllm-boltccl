@@ -38,11 +38,17 @@ def select_backend() -> str:
     return "torch"
 
 
-def configure_metal_environment() -> None:
-    """Point vllm-metal's generic hooks at vllm-boltccl (only fills variables the user did not set)."""
+def set_metal_hooks() -> None:
+    """Point vllm-metal's generic hooks at vllm-boltccl (only fills variables the user did not set). Cannot fail: it runs first, so that whatever fails later in the
+    setup, vllm-metal has already been told to use vllm-boltccl and fails with it instead of silently using its own backend."""
     os.environ.setdefault("VLLM_CPU_GROUP_BACKEND", "boltccl")       # vLLM control groups (scoped new_group wrapper, platform.install_cpu_group_backend)
     os.environ.setdefault("VLLM_METAL_DIST_BACKEND", "boltccl")      # vllm-metal worker's WORLD/device groups
     os.environ.setdefault("VLLM_METAL_PP_TRANSPORT_CLS", METAL_TRANSPORT_CLS)
+
+
+def configure_metal_environment() -> None:
+    """The hooks (``set_metal_hooks``) and the architecture export."""
+    set_metal_hooks()
     _export_architecture()
 
 

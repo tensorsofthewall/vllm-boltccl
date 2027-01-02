@@ -36,6 +36,28 @@ def _guarded_setup(fn) -> None:
         logging.getLogger("vllm_boltccl").error("vllm-boltccl: setup failed: %s: %s", type(e).__name__, e)
 
 
+def _fail_closed_for_metal(error: Exception) -> None:
+    """Metal mode: vllm-boltccl declines to be the platform, so the deferred raise in ``_prepare_platform`` never happens, and vllm-metal (which owns the platform)
+    would carry on with its own backend and transport (gloo / its own transport), i.e. silently not what was asked for with VLLM_BOLTCCL_ENABLE=1. The hooks were
+    already pointed at vllm-boltccl (``backends.set_metal_hooks``); here the failure is made to surface where they are used: creating a "boltccl" c10d group raises
+    the setup error (unless another provider already owns that name, whose own refusal is the setup error), and the pipeline transport refuses to be built
+    (``BOLTCCLMetalPipelineTransport``, which reads ``_setup_error``)."""
+    import torch.distributed as dist
+
+    from ._backend import BACKEND_NAME
+
+    message = f"vllm-boltccl: the setup failed, so no group or transport is created with it ({type(error).__name__}: {error}); unset VLLM_BOLTCCL_ENABLE to run without it"
+
+    def create_backend(store, rank, world_size, timeout):
+        raise RuntimeError(message) from error
+
+    try:
+        if BACKEND_NAME not in dist.Backend.backend_list:
+            dist.Backend.register_backend(BACKEND_NAME, create_backend, devices=["cpu"])
+    except Exception:  # noqa: BLE001 - best effort; the transport check below still applies
+        pass
+
+
 def install_cpu_group_backend() -> None:
     """vLLM (0.31.0) creates every GroupCoordinator control group with the hard-coded backend "gloo" (``new_group(ranks, backend="gloo")`` in
     ``vllm.distributed.parallel_state``), and gloo does not rendezvous between the Linux and macOS PyTorch builds. There is no public vLLM setting for
@@ -78,6 +100,9 @@ def boltccl_platform_plugin() -> str | None:
     def setup() -> None:
         from ._backend import register_backend
 
+        if metal:
+            # First, and before anything that can fail: vllm-metal must already be pointed at vllm-boltccl when the setup fails (see _fail_closed_for_metal).
+            backends.set_metal_hooks()
         register_backend()  # the "boltccl" c10d backend
         _check_vllm_version()
         if metal:
@@ -92,6 +117,8 @@ def boltccl_platform_plugin() -> str | None:
 
     _guarded_setup(setup)
     if metal:
+        if _setup_error is not None:
+            _fail_closed_for_metal(_setup_error)
         # vllm-metal owns MetalPlatform. Two out-of-tree platform plugins cannot both be active, so DECLINE here and only attach as a
         # transport provider through vllm-metal's generic hooks.
         return None

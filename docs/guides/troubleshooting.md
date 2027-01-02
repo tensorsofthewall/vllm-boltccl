@@ -71,6 +71,10 @@ The tables below name an owner in every row. In short:
 | `ImportError: ... compiled against torch X but torch Y is installed` | the native module is tied to one torch minor series | `python -m vllm_boltccl.info` | install the matching vllm-boltccl or torch |
 | a Mac with vllm-metal installed hangs or mismatches backends in a CUDA and CPU pair | `auto` selects `metal`, which declines the CPU platform | the Mac log shows `Platform plugin metal` | set `VLLM_BOLTCCL_BACKEND=torch` on that Mac |
 
+### A failed plugin setup stops the run (it does not fall back)
+
+If `VLLM_BOLTCCL_ENABLE=1` is set and the plugin's setup fails (a refused configuration, a foreign provider that already owns the `boltccl` backend, a known-incompatible vLLM), vLLM itself discards what a platform plugin raises while it probes the plugins, so the plugin keeps the error and raises it later: in the CUDA and CPU modes when vLLM resolves the platform, and on the **vllm-metal** path (where vllm-boltccl is not the platform) when the first `boltccl` group or the pipeline transport is created. The log line `vllm-boltccl: setup failed: ...` appears once at the probe. The run never continues on gloo, NCCL or vllm-metal's own transport in place of what was asked for; unset `VLLM_BOLTCCL_ENABLE` to run without vllm-boltccl on purpose.
+
 ## Forming the pipeline
 
 | Symptom | Likely cause (owner) | Diagnostic | Fix |

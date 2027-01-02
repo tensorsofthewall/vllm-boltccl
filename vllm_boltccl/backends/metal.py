@@ -42,6 +42,12 @@ def tensor_bridge():
 
 class BOLTCCLMetalPipelineTransport:
     def __init__(self, rank: int, size: int, peer_ips=None) -> None:
+        from vllm_boltccl import platform as _platform
+
+        if _platform._setup_error is not None:
+            raise RuntimeError(
+                f"vllm-boltccl: the setup failed, so no pipeline transport is created ({type(_platform._setup_error).__name__}: {_platform._setup_error}); "
+                "unset VLLM_BOLTCCL_ENABLE to run without it") from _platform._setup_error
         from vllm.distributed import get_pp_group
 
         pp = get_pp_group()

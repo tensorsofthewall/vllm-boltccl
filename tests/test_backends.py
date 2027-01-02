@@ -187,3 +187,41 @@ def test_torch_boltccl_mode_uses_a_backend_the_other_package_registered_first(tm
 def test_native_mode_refuses_a_backend_the_other_package_registered_first(tmp_path):
     r = _run_registration(tmp_path, "native", "stub-first")
     assert r.returncode == 0 and "REFUSED" in r.stdout, r.stdout + r.stderr
+
+
+def test_a_failed_setup_in_metal_mode_fails_closed_instead_of_using_vllm_metals_own_backend(tmp_path):
+    """Metal mode declines to be the platform, so the deferred raise of the CUDA/CPU modes never happens; without this, vllm-metal would carry on with gloo and its own
+    transport although VLLM_BOLTCCL_ENABLE=1 asked for BoltCCL. In a fresh process (backend registration is process-global): the hooks are pointed at vllm-boltccl before the
+    failing step, creating a "boltccl" group raises the setup error, and the pipeline transport refuses to be built."""
+    import subprocess
+    import sys
+
+    code = f"""
+import os, sys
+os.environ.update(VLLM_BOLTCCL_ENABLE="1", VLLM_BOLTCCL_BACKEND="metal")
+for k in ("VLLM_METAL_PP_TRANSPORT_CLS", "VLLM_METAL_DIST_BACKEND", "VLLM_CPU_GROUP_BACKEND"):
+    os.environ.pop(k, None)
+from vllm_boltccl import _backend, platform
+def boom():
+    raise RuntimeError("registration exploded")
+_backend.register_backend = boom
+assert platform.boltccl_platform_plugin() is None
+assert os.environ["VLLM_METAL_DIST_BACKEND"] == "boltccl" and os.environ["VLLM_METAL_PP_TRANSPORT_CLS"].endswith("BOLTCCLMetalPipelineTransport")
+assert isinstance(platform._setup_error, RuntimeError)
+import torch.distributed as dist
+try:
+    dist.init_process_group("boltccl", init_method="file://{tmp_path / 'store'}", rank=0, world_size=1)
+except Exception as e:
+    assert "the setup failed" in str(e) and "registration exploded" in str(e), str(e)
+    print("GROUP-REFUSED")
+else:
+    raise SystemExit("a boltccl group was created after a failed setup")
+from vllm_boltccl.backends.metal import BOLTCCLMetalPipelineTransport
+try:
+    BOLTCCLMetalPipelineTransport(0, 2)
+except RuntimeError as e:
+    assert "the setup failed" in str(e) and "registration exploded" in str(e), str(e)
+    print("TRANSPORT-REFUSED")
+"""
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=300)
+    assert out.returncode == 0 and "GROUP-REFUSED" in out.stdout and "TRANSPORT-REFUSED" in out.stdout, out.stdout[-600:] + out.stderr[-1200:]
