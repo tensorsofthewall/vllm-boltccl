@@ -124,6 +124,8 @@ def main():
         m = re.fullmatch(r"torch\s*(?:>=\s*(\d+)\.(\d+),\s*<\s*(\d+)\.(\d+)|<\s*(\d+)\.(\d+),\s*>=\s*(\d+)\.(\d+))", torch_reqs[0])
         if m:
             g = [int(x) for x in m.groups() if x is not None]
+            if m.group(5) is not None:  # metadata normalises the specifier to "<hi,>=lo"; reorder to (lo, hi)
+                g = g[2:] + g[:2]
             if g[2] == g[0] and g[3] == g[1] + 1:
                 series = f"{g[0]}.{g[1]}"
     if series is None:
@@ -168,7 +170,7 @@ def main():
             problems.append(f"Linux wheel platform tag must be manylinux_*, got {plats} (a bare linux_x86_64 wheel cannot be published)")
     if not any(re.fullmatch(r".*\.dist-info/licenses/LICENSE", n) or re.fullmatch(r".*\.dist-info/LICENSE", n) for n in names):
         problems.append("the licence file is not in the wheel")
-    ver_in_name = os.path.basename(a.wheel).split("-")[1]
+    ver_in_name = os.path.basename(a.wheel).split("-")[1].partition("+")[0]  # the local segment (+torchX.Y) is not part of the source version
     ver_src = re.search(r'__version__ = "([^"]+)"', z.read("vllm_boltccl/__init__.py").decode()) if "vllm_boltccl/__init__.py" in names else None
     if not ver_src or ver_src.group(1) != ver_in_name:
         problems.append(f"wheel version {ver_in_name} != vllm_boltccl/__init__.py {ver_src.group(1) if ver_src else None}")
