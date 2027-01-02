@@ -22,7 +22,7 @@ from html import escape
 from pathlib import Path
 
 SCHEMA = "boltccl-doc-chart-data/1"
-ACCENTS = ("boltccl", "torch", "vllm", "exo")
+ACCENTS = ("boltccl", "torch", "vllm", "exo", "rdma")
 BAR_STYLES = ("solid", "hatch", "solid-neutral", "hatch-accent")
 MARKERS = ("circle", "square", "triangle", "diamond")
 DASHES = {"solid": "", "dashed": "7 4", "dotted": "2 3"}
