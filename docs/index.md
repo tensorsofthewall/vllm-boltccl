@@ -12,12 +12,13 @@ vllm-boltccl is a vLLM platform plugin that lets one vLLM pipeline span machines
 **Release.** The current release is 0.4.0 (vLLM 0.31.0, PyTorch 2.13.x, CPython 3.12 and 3.13, BoltCCL C ABI 2 / wire protocol 4), whose wheels bundle BoltCCL 0.9.0, with no change to the vLLM integration. It is experimental.
 ```
 
-<nav class="tb-eco" aria-label="BoltCCL ecosystem: the four documentation sites">
+<nav class="tb-eco" aria-label="BoltCCL ecosystem: the five documentation sites">
 <ul>
 <li class="tb-boltccl"><a href="https://boltccl.tensorsofthewall.com/en/latest/"><span class="tb-eco-name">boltccl</span><span class="tb-eco-role">native runtime</span></a></li>
 <li class="tb-torch"><a href="https://boltccl.tensorsofthewall.com/projects/torch/en/latest/"><span class="tb-eco-name">torch-boltccl</span><span class="tb-eco-role">PyTorch backend</span></a></li>
 <li class="tb-vllm" aria-current="page"><span><span class="tb-eco-name">vllm-boltccl</span><span class="tb-eco-role">vLLM integration</span><span class="tb-eco-here">This site</span></span></li>
 <li class="tb-exo"><a href="https://boltccl.tensorsofthewall.com/projects/exo/en/latest/"><span class="tb-eco-name">exo-boltccl</span><span class="tb-eco-role">exo integration</span></a></li>
+<li class="tb-rdma"><a href="https://boltccl.tensorsofthewall.com/projects/rdma/en/latest/"><span class="tb-eco-name">thunderbolt-rdma</span><span class="tb-eco-role">Linux driver</span></a></li>
 </ul>
 </nav>
 

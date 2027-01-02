@@ -12,9 +12,9 @@ INDEX = (DOCS / "index.md").read_text()
 CSS = (DOCS / "_static" / "custom.css").read_text()
 CONF = (DOCS / "conf.py").read_text()
 SITE = re.search(r'^project = "([^"]+)"', CONF, re.M).group(1).lower()
-SITES = ["boltccl", "torch-boltccl", "vllm-boltccl", "exo-boltccl"]
+SITES = ["boltccl", "torch-boltccl", "vllm-boltccl", "exo-boltccl", "thunderbolt-rdma"]
 DOCS_URL = "https://boltccl.tensorsofthewall.com/{}en/latest/"
-SUB = {"boltccl": "", "torch-boltccl": "projects/torch/", "vllm-boltccl": "projects/vllm/", "exo-boltccl": "projects/exo/"}
+SUB = {"boltccl": "", "torch-boltccl": "projects/torch/", "vllm-boltccl": "projects/vllm/", "exo-boltccl": "projects/exo/", "thunderbolt-rdma": "projects/rdma/"}
 GITHUB = "https://github.com/tensorsofthewall/{}"
 
 
@@ -72,9 +72,9 @@ class Structure(unittest.TestCase):
 
 
 class EcosystemNavigation(unittest.TestCase):
-    def test_lists_all_four_sites_and_marks_this_one(self):
+    def test_lists_all_five_sites_and_marks_this_one(self):
         nav = nav_block()
-        self.assertEqual(nav.count("<li"), 4)
+        self.assertEqual(nav.count("<li"), 5)
         self.assertEqual(nav.count('aria-current="page"'), 1)
         for site in SITES:
             item = re.search(rf'<li class="tb-\w+"( aria-current="page")?>(?:(?!</li>).)*<span class="tb-eco-name">{re.escape(site)}</span>.*?</li>', nav, re.S)

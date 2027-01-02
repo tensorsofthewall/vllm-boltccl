@@ -35,8 +35,8 @@ html_favicon = "_static/brand/favicon.svg"
 # controls on a light and on a dark page; the contrast of both is checked against the page, sidebar and tinted surfaces.
 _ACCENT = {"light": "#523781", "dark": "#BCA4F4"}
 
-# Accents of all four projects (identical on every site): the ecosystem navigation and the architecture diagram colour each project with its own.
-_ECO = {"boltccl": ("#1155BB", "#86B6FF"), "torch": ("#BF341A", "#FF9174"), "vllm": ("#523781", "#BCA4F4"), "exo": ("#026E2B", "#58D68D")}
+# Accents of all five projects (identical on every site): the ecosystem navigation and the architecture diagram colour each project with its own.
+_ECO = {"boltccl": ("#1155BB", "#86B6FF"), "torch": ("#BF341A", "#FF9174"), "vllm": ("#523781", "#BCA4F4"), "exo": ("#026E2B", "#58D68D"), "rdma": ("#8A5B00", "#F0BE4B")}
 
 _FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif'
 _MONO = 'ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace'
@@ -115,7 +115,7 @@ html_baseurl = os.environ.get("READTHEDOCS_CANONICAL_URL", "")
 if not _released_build:
     html_theme_options["announcement"] = "Development documentation (not a release)"
 
-# The four documentation sites. Until a release exists the references use each site's development (latest) version.
+# The five documentation sites. Until a release exists the references use each site's development (latest) version.
 # Cross-project references are opt-in: the build never needs the network unless DOCS_INTERSPHINX=1. A local inventory can be given with
 # DOCS_INVENTORY_<PROJECT> (for example DOCS_INVENTORY_TORCH_BOLTCCL=/path/to/objects.inv).
 _SITES = {
@@ -123,6 +123,7 @@ _SITES = {
     "torch-boltccl": "https://boltccl.tensorsofthewall.com/projects/torch/en/latest/",
     "vllm-boltccl": "https://boltccl.tensorsofthewall.com/projects/vllm/en/latest/",
     "exo-boltccl": "https://boltccl.tensorsofthewall.com/projects/exo/en/latest/",
+    "thunderbolt-rdma": "https://boltccl.tensorsofthewall.com/projects/rdma/en/latest/",
 }
 if os.environ.get("DOCS_INTERSPHINX") == "1":
     extensions.append("sphinx.ext.intersphinx")
