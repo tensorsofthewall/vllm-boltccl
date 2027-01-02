@@ -76,8 +76,6 @@ vllm-metal/.venv-vllm-metal/bin/python -m vllm_boltccl.info
 
 Do **not** use the Homebrew formula or the `curl | bash` installer from the upstream vllm-metal README for this pairing: they install the unmodified upstream vllm-metal, which has no transport seam. `--no-deps` keeps the installer from replacing vLLM or PyTorch. Details, source builds (developers only) and troubleshooting: [installing](docs/getting-started/install.md).
 
-**Optional helper.** [`install_adapter.py`](https://boltccl.tensorsofthewall.com/en/latest/getting-started/install-adapters.html) selects and verifies the vllm-boltccl wheel for an environment in which you have already installed vLLM 0.31.0: `python3 install_adapter.py install --adapter vllm --python .venv/bin/python --device cuda` (`cpu` or `mps` on a Mac). It checks the vLLM version and the SHA-256 against the release, installs with `--no-deps`, never installs or changes vLLM, and `--dry-run` prints the manual commands. The commands above keep working without it.
-
 ## Verify the installation
 
 `vllm_boltccl.info` (above) prints the package, torch, bundled libboltccl, C ABI and wire protocol as JSON; every machine of a job must report the same wire protocol, and `registered` is `false` in a plain process because the backend registers when the plugin activates inside vLLM. Then check that vLLM selects the BoltCCL platform plugin (Linux CUDA node, and the CPU pairing on the Mac):
